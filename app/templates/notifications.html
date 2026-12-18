@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Thông báo{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Thông báo kết quả</h1><p class="muted">Mỗi phiên đo nhập từ Google Sheet tạo một thông báo: các chỉ số thấp, cao, giới hạn so với bảng tham chiếu và mức khuyến nghị.</p></div>
+  {% if g.user.role in ('admin', 'staff') %}<form method="post" action="{{ url_for('notifications.ack_all') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ghost">Đánh dấu tất cả đã xem</button></form>{% endif %}</div>
+<div class="chips" style="margin-bottom:1rem">
+  <a class="{{ 'on' if not level and not only_new }}" href="{{ url_for('notifications.index') }}">Tất cả</a>
+  <a class="{{ 'on' if only_new }}" href="{{ url_for('notifications.index', moi=1) }}">Chưa xem</a>
+  {% for lv in ('CẦN KHÁM', 'THEO DÕI', 'BÌNH THƯỜNG', 'CẦN ĐO LẠI') %}<a class="{{ 'on' if level == lv }}" href="{{ url_for('notifications.index', level=lv) }}">{{ lv|capitalize }}</a>{% endfor %}
+</div>
+<div class="stack notifs">{% with compact=false %}{% include '_notif_list.html' %}{% endwith %}
+{% if not items %}<div class="card empty">Chưa có thông báo nào.</div>{% endif %}</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='notify.js') }}"></script>{% endblock %}

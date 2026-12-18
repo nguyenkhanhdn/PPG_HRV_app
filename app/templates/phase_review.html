@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Kiểm tra {{ sid }}{% endblock %}
+{% block content %}
+<a href="{{ url_for('admin.gsheet_page') }}">← Google Sheet</a> · <a href="{{ url_for('admin.demo_sqi') }}">Thử SQI</a>
+<h1>Kiểm tra kỹ thuật · {{ sid }}</h1>{% if sheet_demo %}<p class="note">Nguồn phân tích là dữ liệu tạo sẵn đọc trực tiếp từ tab Google Sheet.</p>{% endif %}
+<p>{{ sg.n_samples }} mẫu · {{ sg.fs|num(0) }} Hz · SQI toàn phiên {{ features.SQI|num(3) }}</p>
+{% if sg.technical %}{% set tech=sg.technical %}{% include '_tech.html' %}{% endif %}
+<p class="flash {{ 'warn' if issue else 'ok' }}">Điều kiện AI · {{ issue or 'Đạt bước kiểm tra chất lượng toàn phiên.' }}</p>
+<p>{{ "TẠO SẴN · Dữ liệu thử độc lập." if demo else "Dữ liệu hiện tại trên Sheet." }} Không thay đổi hồ sơ, không chạy dự đoán AI.</p>
+<section class="card">
+<h2>Kiểm tra toàn phiên</h2>
+<p>{{ sg.n_samples }} mẫu · mất {{ sg.dropout_pct|num(2) }}% · giữ {{ (100-features.rejected_pct)|num(1) }}% nhịp · {{ features.n_nn }} khoảng nhịp nghỉ hợp lệ.</p>
+{% if features.candidates %}<p>Điểm nội bộ trước lọc biên độ <b>{{ features.match_before|num(3) }}</b> → sau lọc <b>{{ features.match_after|num(3) }}</b>. Bộ lọc giảm điểm {{ features.penalized }}/{{ features.candidates }} đỉnh nằm ngoài khoảng biên độ quy định.</p>
+{% if features.match_before >= 0.90 and features.match_after < 0.90 %}<p class="note">Điểm giảm qua mốc 0,90 ở bước lọc biên độ. Hãy đối chiếu từng pha bên dưới. Đây chưa phải bằng chứng người đo đã cử động.</p>{% endif %}{% endif %}
+{% if sg.device_fix %}<p>Mẫu tại mức bão hòa {{ sg.device_fix.saturated }} · mẫu bị lọc do trùng bội 8.192 {{ sg.device_fix.masked }}.</p>{% endif %}
+<p>Điểm từng pha sử dụng mẫu nhịp riêng. Hồ sơ đủ 7 trường và số mẫu đủ không thay thế điều kiện chất lượng toàn phiên. Chỉ các kết quả được lưu mới được tính vào cột Lần đo.</p>
+</section><div class="grid g3">
+{% for key,label in [('rest','Nghỉ'),('deep','Thở sâu'),('stand','Đứng')] %}
+{% set q = sg.phases[key] %}
+<section class="card"><h2>{{ label }}</h2><p>{{ q.samples }} mẫu · {{ q.status }}</p>
+<div class="kpi">{{ q.sqi|num(3) }} <small>SQI pha</small></div>
+<table><tbody>
+<tr><td>Khớp dạng sóng</td><td>{{ q.match|num(3) }}</td></tr>
+<tr><td>Đỉnh có biên độ trong khoảng</td><td>{{ q.amplitude_pct|num(1) }}%</td></tr>
+<tr><td>Nhịp giữ lại</td><td>{{ q.usable_pct|num(1) }}%</td></tr>
+<tr><td>Mất mẫu</td><td>{{ q.missing_pct|num(1) }}%</td></tr>
+{% for k,v in q.metrics.items() %}<tr><td>{{ {'RMSSD':'RMSSD (ms)','SDNN':'SDNN (ms)','EI_diff':'E−I (bpm)','EI_ratio':'E/I'}[k] }}</td><td>{{ v|num(3) }}</td></tr>{% endfor %}
+</tbody></table></section>
+{% endfor %}</div>
+<section class="card"><h2>Đọc kết quả</h2>
+<p>Mỗi pha có mẫu nhịp riêng. Biên độ được so với 0,6–1,6 lần trung vị của pha. Khớp dạng sóng là trung bình điểm tương quan dương, điểm âm được tính là 0. SQI còn xét độ phủ mẫu và biên độ.</p>
+<p>Các chỉ số riêng dùng để kiểm tra thuật toán. Tỉ số 30∶15 cần nhịp tại mốc chuyển tư thế nên không tính riêng trên đoạn đứng đã cắt. Chưa dùng kết quả pha để kết luận sức khỏe.</p></section>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import user_tabs %}
+{% block title %}Bác sĩ AI · {{ u.full_name or u.code }}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Hỏi bác sĩ AI</h1>
+  <p class="muted">Trò chuyện về kết quả đo của {{ u.full_name or u.code }} · trả lời bởi {{ backend }}</p></div>
+  {% if msgs %}<form method="post" action="{{ url_for('main.chat_clear', user_id=u.id) }}" onsubmit="return confirm('Xóa toàn bộ cuộc trò chuyện?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ghost">Xóa trò chuyện</button></form>{% endif %}</div>
+{{ user_tabs(u, 'chat', viewing_other) }}
+<div class="chatwrap">
+  <section class="card chat">
+    <div class="chatlog" id="chatlog" aria-live="polite">
+      <div class="msg bot"><div class="bubble"><p>Xin chào, tôi là <strong>bác sĩ AI</strong> của hệ thống tầm soát PPG/HRV. Tôi giải thích kết quả đo, ý nghĩa từng chỉ số theo nhóm tuổi và gợi ý bước tiếp theo.</p>
+        <p class="muted small">Tôi là trí tuệ nhân tạo, không thay thế bác sĩ. Nếu đau ngực, khó thở, ngất – hãy gọi <strong>115</strong> ngay.</p></div></div>
+      {% for m in msgs %}<div class="msg {{ 'me' if m.role == 'user' else 'bot' }}"><div class="bubble">{{ m.content|mdlite }}</div>
+        <div class="meta">{{ m.created_at|dt('%d/%m %H:%M') }}{% if m.role == 'user' and m.author %} · {{ m.author }}{% endif %}</div></div>{% endfor %}
+      <span id="cuoi"></span>
+    </div>
+    <div class="chips sugg" id="sugg">{% for s in suggestions %}<button type="button" class="chip" data-q="{{ s }}">{{ s }}</button>{% endfor %}</div>
+    <form class="chatform" id="chatform" method="post" action="{{ url_for('main.chat_ask', user_id=u.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="sr" for="q">Câu hỏi</label>
+      <textarea id="q" name="q" rows="2" maxlength="1000" placeholder="Nhập câu hỏi, ví dụ: RMSSD của tôi thấp có sao không?" required></textarea>
+      <button class="btn" id="send">Gửi</button>
+    </form>
+  </section>
+  <aside class="card chatside">
+    <h3>Dữ liệu bác sĩ AI đang dùng</h3>
+    {% if ctx.latest %}
+      <p class="small">Lần đo hợp lệ mới nhất: <strong>{{ ctx.latest.measured_at|dt('%d/%m/%Y %H:%M') }}</strong> ({{ ctx.n }} lần đo hợp lệ)</p>
+      <p><span class="badge {{ level_class(ctx.latest.result.level) }}">{{ ctx.latest.result.level }}</span></p>
+      <div class="chips counts" style="margin:.4rem 0"><span class="concl low">{{ ctx.ev.counts.low }} thấp</span><span class="concl normal">{{ ctx.ev.counts.normal }} bình thường</span><span class="concl high">{{ ctx.ev.counts.high }} cao</span></div>
+      <p class="muted small">{{ ctx.ev.age_note }}</p>
+      <p class="small"><a href="{{ url_for('main.measurement', mid=ctx.latest.id) }}">Xem bảng kết quả đầy đủ →</a></p>
+    {% else %}
+      <p class="muted small">Chưa có lần đo hợp lệ. Phiên tín hiệu kém đã bị loại khỏi dữ liệu.</p>
+    {% endif %}
+  </aside>
+</div>
+<script>
+(function () {
+  var form = document.getElementById('chatform'), log = document.getElementById('chatlog'), q = document.getElementById('q'),
+      send = document.getElementById('send');
+  function esc(s) { return s.replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
+  function md(t) {
+    var out = [], items = [];
+    t.split('\n').forEach(function (line) {
+      var h = esc(line).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      if (/^\s*- /.test(line)) { items.push(h.replace(/^\s*- /, '')); return; }
+      if (items.length) { out.push('<ul><li>' + items.join('</li><li>') + '</li></ul>'); items = []; }
+      if (h.trim()) out.push('<p>' + h + '</p>');
+    });
+    if (items.length) out.push('<ul><li>' + items.join('</li><li>') + '</li></ul>');
+    return out.join('');
+  }
+  function add(role, html) {
+    var d = document.createElement('div'); d.className = 'msg ' + role;
+    d.innerHTML = '<div class="bubble">' + html + '</div>';
+    log.insertBefore(d, document.getElementById('cuoi')); log.scrollTop = log.scrollHeight; return d;
+  }
+  function ask(text) {
+    if (!text.trim()) return;
+    add('me', md(text)); q.value = ''; send.disabled = true;
+    var wait = add('bot', '<p class="muted">Đang trả lời…</p>');
+    var fd = new FormData(form); fd.set('q', text);
+    fetch(form.action, {method: 'POST', body: fd, headers: {'X-Requested-With': 'fetch'}})
+      .then(function (r) { return r.json(); })
+      .then(function (j) { wait.querySelector('.bubble').innerHTML = j.answer ? md(j.answer) : '<p>' + esc(j.error || 'Lỗi') + '</p>'; })
+      .catch(function () { wait.querySelector('.bubble').innerHTML = '<p>Không gửi được câu hỏi, hãy thử lại.</p>'; })
+      .finally(function () { send.disabled = false; log.scrollTop = log.scrollHeight; q.focus(); });
+  }
+  form.addEventListener('submit', function (e) { e.preventDefault(); ask(q.value); });
+  q.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(q.value); } });
+  document.getElementById('sugg').addEventListener('click', function (e) { var b = e.target.closest('[data-q]'); if (b) ask(b.dataset.q); });
+  log.scrollTop = log.scrollHeight;
+})();
+</script>
+{% endblock %}

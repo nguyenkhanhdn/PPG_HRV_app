@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% from '_macros.html' import user_tabs %}
+{% block title %}Lịch sử đo · {{ u.code }}{% endblock %}
+{% block content %}
+{% if g.user.role in ('staff','admin') %}<a class="btn ghost" href="{{ url_for('patients.index_history',code=u.code) }}">Lịch sử chỉ số</a>{% endif %}
+<div class="pagehead"><div><h1>Lịch sử đo</h1><p class="muted">{{ u.full_name or u.code }} · {{ ms|length }} lần đo</p></div>
+  <div class="actions"><a class="btn ghost" href="{{ url_for('main.export_csv', user_id=u.id) }}">Tải CSV</a><a class="btn" href="{{ url_for('main.measurement_new', user_id=u.id) }}">Thêm lần đo</a></div></div>
+{{ user_tabs(u, 'history', viewing_other) }}
+<section class="card">{% include '_meas_table.html' %}</section>
+{% endblock %}

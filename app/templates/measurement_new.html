@@ -1,0 +1,46 @@
+{% extends 'base.html' %}{% from '_macros.html' import user_tabs %}
+{% block title %}Thêm lần đo · {{ u.code }}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Thêm lần đo · {{ u.code }}</h1><p>{{ u.full_name }} · Kiểm tra đúng người bệnh trước khi gửi kết quả.</p></div></div>
+{{ user_tabs(u, 'new', viewing_other) }}
+<div class="grid g2">
+<section class="card">
+  <h2>Tải tệp kết quả đo</h2>
+  <form method="post" enctype="multipart/form-data" class="stack">
+    <label>Xác nhận mã người bệnh<input required name="patient_code" value="{{ u.code if viewing_other else '' }}" {{ 'readonly' if viewing_other }}></label>
+    <input type="hidden" name="csrf_token"  value="{{ csrf_token() }}"><input type="hidden" name="mode" value="upload">
+    <div><label for="file">Tệp .json, .csv hoặc .xlsx</label><input type="file" id="file" name="file" accept=".json,.csv,.xlsx" required></div>
+    <div class="fields">
+      <div><label for="session_id">Mã phiên <span class="u">(nếu tệp có nhiều phiên)</span></label><input type="text" id="session_id" name="session_id" placeholder="ví dụ SIM-002-1"></div>
+      <div><label for="at1">Thời điểm đo <span class="u">(bỏ trống = bây giờ)</span></label><input type="datetime-local" id="at1" name="measured_at"></div>
+    </div>
+    <button class="btn">Tải lên và phân tích</button>
+  </form>
+  <div class="muted small" style="margin-top:1rem">
+    <p><strong>.json</strong> – gói đặc trưng đã tính sẵn.</p>
+    <p><strong>.csv / .xlsx bảng nhịp</strong> – cột <code>phase, t_ms, interval_ms, SQI</code> đủ 3 pha (nghỉ 300 s, thở sâu 60 s, đứng 60 s); máy chủ tự tính HRV, E–I, 30:15 và kiểm tra nhịp không đều.</p>
+    <p><strong>.csv / .xlsx sóng PPG thô</strong> (10 Hz – 4.200 dòng/phiên, hoặc 100 Hz) – cột <code>t_ms, amplitude…</code> và <code>phase</code> đủ 3 pha; xử lý giống hệt dữ liệu từ Google Sheet.</p>
+  </div>
+</section>
+<section class="card">
+  <h2>Nhập tay các chỉ số</h2>
+  <form method="post" class="stack">
+    <label>Xác nhận mã người bệnh<input required name="patient_code" value="{{ u.code if viewing_other else '' }}" {{ 'readonly' if viewing_other }}></label>
+    <input type="hidden" name="csrf_token"  value="{{ csrf_token() }}"><input type="hidden" name="mode" value="manual">
+    <div class="fields">
+      <div><label for="at2">Thời điểm đo <span class="u">(bỏ trống = bây giờ)</span></label><input type="datetime-local" id="at2" name="measured_at" value="{{ form.get('measured_at', '') }}"></div>
+      <div><label for="SQI">SQI <span class="u">(0–1)</span></label><input type="text" inputmode="decimal" id="SQI" name="SQI" value="{{ form.get('SQI', '') }}"></div>
+    </div>
+    {% for gname, keys in groups %}
+    <fieldset style="border:1px solid var(--line);border-radius:8px;padding:.7rem .8rem"><legend class="small" style="font-weight:600;padding:0 .3rem">{{ gname }}</legend>
+      <div class="fields">{% for k in keys %}
+        <div><label for="{{ k }}">{{ FEATURES[k][0] }}{% if FEATURES[k][1] %} <span class="u">({{ FEATURES[k][1] }})</span>{% endif %}</label><input type="text" inputmode="decimal" id="{{ k }}" name="{{ k }}" value="{{ form.get(k, '') }}"></div>{% endfor %}
+      </div></fieldset>
+    {% endfor %}
+    <label style="font-weight:400"><input type="checkbox" name="AF_flag" value="1" {{ 'checked' if form.get('AF_flag') }}> Thiết bị báo nhịp không đều (nghi rung nhĩ)</label>
+    <button class="btn">Lưu và phân tích</button>
+    <p class="muted small">Có thể bỏ trống chỉ số không đo được; hệ thống sẽ ghi rõ khi độ tin cậy giảm.</p>
+  </form>
+</section>
+</div>
+{% endblock %}

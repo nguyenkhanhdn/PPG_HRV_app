@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Thử SQI{% endblock %}
+{% block content %}
+<a href="{{ url_for('admin.gsheet_page') }}">← Google Sheet</a>
+<h1>Thử SQI · 24 phiên tạo sẵn</h1>
+<p class="note">Mỗi phiên có 4.200 mẫu ở 10 Hz. Bấm Tính lại để xử lý trực tiếp tệp tạo sẵn. Không ghi hồ sơ, không tạo thông báo và không chạy dự đoán AI.</p>
+<p>Mốc kỹ thuật ≥ 0,70 áp dụng riêng cho ba pha và toàn phiên. Mốc &gt; 0,75 là mục tiêu của bộ thử. Quy tắc AI vẫn dùng mốc 0,90 toàn phiên.</p>
+<div class="card tablewrap"><table><thead><tr><th>Mã tạo sẵn</th><th>Nghỉ</th><th>Thở sâu</th><th>Đứng</th><th>Toàn phiên</th><th>Kiểm tra</th></tr></thead><tbody>
+{% for row in rows %}<tr><td>{{ row.session_id }}</td>{% for k in ['rest','deep','stand','SQI'] %}<td>{{ row[k]|float|num(4) }}</td>{% endfor %}
+<td><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="session_id" value="{{ row.session_id }}"><button class="btn ghost sm">Tính lại</button></form></td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

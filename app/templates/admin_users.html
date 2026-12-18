@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Quản lý người dùng{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Người dùng</h1><p class="muted">{{ rows|length }} tài khoản</p></div>
+  <a class="btn" href="{{ url_for('admin.user_new') }}">Tạo tài khoản</a></div>
+<section class="card">
+  <form method="get" class="actions" style="margin-bottom:.8rem">
+    <label for="q" style="position:absolute;left:-9999px">Tìm</label>
+    <input type="text" id="q" name="q" value="{{ q }}" placeholder="Tìm theo mã, tên đăng nhập, họ tên" style="max-width:300px">
+    <label for="role" style="position:absolute;left:-9999px">Vai trò</label>
+    <select id="role" name="role" style="max-width:180px"><option value="">Mọi vai trò</option>{% for k, v in ROLES.items() %}<option value="{{ k }}" {{ 'selected' if role == k }}>{{ v }}</option>{% endfor %}</select>
+    <button class="btn ghost sm">Lọc</button>
+  </form>
+  <div class="tablewrap"><table>
+  <thead><tr><th>Mã</th><th>Tên đăng nhập</th><th>Họ tên</th><th>Vai trò</th><th>Trạng thái</th><th class="r">Số lần đo</th><th>Đo gần nhất</th><th></th></tr></thead>
+  <tbody>{% for u in rows %}<tr>
+    <td style="white-space:nowrap"><strong>{{ u.code }}</strong>{% if u.is_synthetic %} <span class="badge grey" title="Dữ liệu tạo sẵn">MP</span>{% endif %}</td>
+    <td>{{ u.username }}</td><td>{{ u.full_name or '—' }}</td><td>{{ ROLES[u.role] }}</td>
+    <td>{% if u.is_active %}<span class="badge green">Hoạt động</span>{% else %}<span class="badge grey">Đã khóa</span>{% endif %}</td>
+    <td class="r">{{ u.n_meas }}</td><td class="small">{{ u.last_meas|dt('%d/%m/%Y') or '—' }}</td>
+    <td class="actions"><a href="{{ url_for('admin.user_edit', user_id=u.id) }}">Sửa</a><a href="{{ url_for('main.user_dashboard', user_id=u.id) }}">Kết quả</a></td>
+  </tr>{% else %}<tr><td colspan="8" class="muted">Không có tài khoản phù hợp.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endblock %}

@@ -1,0 +1,27 @@
+test_csv (test_profiles7.Profiles7.test_csv) ... ok
+test_demo_separate (test_profiles7.Profiles7.test_demo_separate) ... ok
+test_manual (test_profiles7.Profiles7.test_manual) ... ok
+test_refresh_same_length (test_profiles7.Profiles7.test_refresh_same_length) ... ok
+test_models_and_mismatch (test_registry_runtime.RegistryRuntime.test_models_and_mismatch) ... ok
+test_recover_rejected_and_waiting (test_registry_runtime.RegistryRuntime.test_recover_rejected_and_waiting) ... ok
+test_review_only (test_registry_runtime.RegistryRuntime.test_review_only) ... ok
+test_baseline (test_phases.Phases.test_baseline) ... ok
+test_gain (test_phases.Phases.test_gain) ... ok
+test_missing (test_phases.Phases.test_missing) ... ok
+test_partial (test_phases.Phases.test_partial) ... ok
+test_add_age_reevaluates_measurements_and_notifications (test_age.AgeFlowTest.test_add_age_reevaluates_measurements_and_notifications) ... ok
+test_profile_form_accepts_age (test_age.AgeFlowTest.test_profile_form_accepts_age) ... ok
+test_reference_page_shows_age_table (test_age.AgeFlowTest.test_reference_page_shows_age_table) ... ok
+test_admin_override_applies_to_all_ages (test_age.AgeThresholdTest.test_admin_override_applies_to_all_ages) ... ok
+test_age_cuts (test_age.AgeThresholdTest.test_age_cuts) ... ok
+test_birth_year_from_age (test_age.AgeThresholdTest.test_birth_year_from_age) ... ok
+test_same_value_different_conclusion_by_age (test_age.AgeThresholdTest.test_same_value_different_conclusion_by_age) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 17.958s
+
+OK
+SQI đổi biên độ 0.7085123754121383 
+Nghỉ · Đạt SQI pha · SQI 0,999 · khớp 0,999 · biên độ trong khoảng 100,0% · nhịp giữ 100,0% · mất mẫu 0,0%
+Thở sâu · Đạt SQI pha · SQI 1,000 · khớp 1,000 · biên độ trong khoảng 100,0% · nhịp giữ 100,0% · mất mẫu 0,0%
+Đứng · Đạt SQI pha · SQI 0,999 · khớp 0,999 · biên độ trong khoảng 100,0% · nhịp giữ 100,0% · mất mẫu 0,0%

@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}Bảng chỉ số tham chiếu{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Bảng chỉ số tham chiếu</h1>
+  <p class="muted">Các chỉ số hệ thống tính từ phiên đo PPG 7 phút, ngưỡng thấp – giới hạn – bình thường – cao dùng để đánh giá và thông báo kết quả.</p></div>
+  <button class="btn ghost" onclick="window.print()">In bảng</button></div>
+
+<div class="grid g3" style="margin-bottom:1rem">
+  <section class="card"><h3>Pha 1 · Nghỉ 5 phút</h3><p>Ngồi yên, thở tự nhiên. Tính <strong>biến thiên nhịp tim (HRV)</strong> phản ánh hoạt động thần kinh tự chủ, kiểm tra <strong>nhịp không đều</strong> và <strong>hình thái sóng mạch</strong> (độ cứng động mạch).</p></section>
+  <section class="card"><h3>Pha 2 · Thở sâu 1 phút</h3><p>Hít vào 5 s – thở ra 5 s theo thanh sáng, 6 lần/phút. Người khỏe có nhịp tim tăng khi hít vào, giảm khi thở ra: chỉ số <strong>E–I</strong> đo độ lớn dao động này.</p></section>
+  <section class="card"><h3>Pha 3 · Đứng dậy 1 phút</h3><p>Còi báo, đứng dậy và đứng yên (có người hỗ trợ). Nhịp tim tăng nhanh rồi chậm lại quanh nhịp 30: <strong>tỉ số 30:15</strong> đo phản xạ áp lực.</p></section>
+</div>
+
+<section class="card" style="margin-bottom:1rem">
+  <h2>Cách đọc kết quả</h2>
+  <div class="chips" style="margin-bottom:.6rem">
+    <span class="concl low">Thấp</span> dưới ngưỡng chuẩn
+    <span class="concl normal">Bình thường</span> trong ngưỡng chuẩn
+    <span class="concl high">Cao</span> trên ngưỡng chuẩn
+  </div>
+  <p style="margin-top:.6rem">Mỗi lần đo, từng chỉ số được hiển thị dạng <strong>giá trị đo / ngưỡng chuẩn</strong> (ví dụ RMSSD <strong>13</strong> / 19 – 75 ms) và kết luận một trong ba mức trên.</p>
+  <p class="muted">Một chỉ số đơn lẻ nằm ngoài khoảng chuẩn chưa có nghĩa là bệnh: nhiều chỉ số giảm tự nhiên theo tuổi, và kết quả phụ thuộc chất lượng tín hiệu. <strong>Mức khuyến nghị</strong> (Bình thường / Theo dõi / Cần khám) do mô hình AI đưa ra sau khi xét đồng thời các chỉ số, tuổi và hồ sơ lâm sàng: CẦN KHÁM nếu nguy cơ tim mạch ≥ 50%, rối loạn thần kinh tự chủ rõ hoặc nghi rung nhĩ; THEO DÕI nếu nguy cơ 30–50% hoặc rối loạn sớm.</p>
+</section>
+
+{% for gname, rows in groups %}
+<section class="card" style="margin-bottom:1rem">
+  <h2>{{ gname }}</h2>
+  <div class="tablewrap"><table class="reftable">
+  <thead><tr><th>Chỉ số</th><th>Ý nghĩa</th><th class="c orange-h">Thấp</th><th class="c green-h">Bình thường</th><th class="c orange-h">Cao</th><th>Nguồn</th></tr></thead>
+  <tbody>{% for r in rows %}{% set s = r.spec %}{% set b = r.bands %}<tr>
+    <td><strong>{{ s.label }}</strong>{% if s.unit %}<br><span class="muted small">{{ s.unit }}</span>{% endif %}<br><span class="muted small">{{ s.phase }}</span>
+      {% if s.overridden %}<br><span class="badge amber" title="Quản trị viên đã chỉnh ngưỡng">đã chỉnh</span>{% endif %}</td>
+    <td class="small">{{ s.meaning }}{% if b.detail %}<br><strong>{{ b.detail }}</strong>{% endif %}{% if s.note %}<br><span class="muted">{{ s.note }}</span>{% endif %}</td>
+    <td class="c num">{{ b.low }}</td><td class="c num"><strong>{{ b.normal }}</strong>{% if s.by_age and not s.overridden %}<br><a class="agebasis" href="#theo-tuoi">chung · theo tuổi ↓</a>{% endif %}</td><td class="c num">{{ b.high }}</td>
+    <td class="small muted">{{ s.source }}</td>
+  </tr>{% endfor %}</tbody></table></div>
+</section>
+{% endfor %}
+
+<section class="card" id="theo-tuoi" style="margin-bottom:1rem">
+  <h2>Ngưỡng theo 3 nhóm tuổi và giới tính</h2>
+  <p>Khi hồ sơ người bệnh có <strong>tuổi</strong>, bốn chỉ số thay đổi rõ theo tuổi được so với ngưỡng của <strong>nhóm tuổi</strong>: thanh niên (18–44), trung niên (45–64), cao tuổi (≥ 65). SDNN và RMSSD còn tách theo <strong>giới tính</strong> khi biết giới. Tuổi tại mỗi lần đo = năm đo − năm sinh. Chưa có tuổi thì dùng ngưỡng chung ở bảng trên và kết quả ghi “ngưỡng chung · chưa có tuổi”.</p>
+  <div class="tablewrap"><table class="reftable">
+    <thead>
+      <tr><th rowspan="2">Nhóm tuổi</th><th class="c green-h" colspan="3">SDNN (ms)</th><th class="c green-h" colspan="3">RMSSD (ms)</th><th class="c green-h" rowspan="2">E–I khi thở sâu<br>(lần/phút)</th><th class="c" rowspan="2">Mức tăng nhịp khi đứng – Cao<br>(lần/phút)</th></tr>
+      <tr><th class="c">Nữ</th><th class="c">Nam</th><th class="c">Chưa rõ giới</th><th class="c">Nữ</th><th class="c">Nam</th><th class="c">Chưa rõ giới</th></tr>
+    </thead>
+    <tbody>{% for r in age_rows %}<tr><td><strong>{{ r.name }}</strong> <span class="muted">{{ r.label }}</span></td>
+      <td class="c num">{{ r.SDNN_nu }}</td><td class="c num">{{ r.SDNN_nam }}</td><td class="c num muted">{{ r.SDNN_chung }}</td>
+      <td class="c num">{{ r.RMSSD_nu }}</td><td class="c num">{{ r.RMSSD_nam }}</td><td class="c num muted">{{ r.RMSSD_chung }}</td>
+      <td class="c num">{{ r.EI }}</td><td class="c num">{{ r.dHR }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="muted small" style="margin-top:.6rem"><strong>Nguồn.</strong> SDNN, RMSSD: {{ REF.VOSS }} – bài báo cho trung bình ± độ lệch chuẩn theo thập niên và giới; hệ thống gộp các thập niên trong nhóm (25–34 + 35–44, 45–54 + 55–64, 65–74) theo cỡ mẫu và ước tính bách phân vị 5–95 với giả định log-chuẩn (<code>scripts/age_norms.py</code>). E–I: {{ REF.WIELING }} – giới hạn dưới (bách phân vị 10) tại tuổi giữa nhóm (31, 55, 65). Mức tăng nhịp khi đứng: {{ REF.POTS }}.</p>
+  <p class="muted small"><strong>Không hiệu chỉnh theo tuổi</strong> (dùng ngưỡng chung): nhịp tim lúc nghỉ, LF, HF, LF/HF (chưa có chuẩn công suất phổ theo tuổi thống nhất với cách tính của hệ thống), tỉ số 30:15, ΔT, huyết áp, BMI. <strong>Chiều cao</strong> dùng để tính BMI (cùng cân nặng) và chỉ số cứng động mạch ước lượng (chiều cao / ΔT) cho mô hình nguy cơ tim mạch. Với người dưới 18 tuổi kết luận chỉ mang tính tham khảo. Nếu quản trị viên chỉnh ngưỡng một chỉ số, ngưỡng đã chỉnh áp dụng cho mọi tuổi.</p>
+</section>
+
+<p class="muted small">Ghi chú: ngưỡng ΔT là ngưỡng của đề tài, chưa phải chuẩn y khoa. Ngưỡng HRV là khoảng giá trị trung bình được báo cáo ở người trưởng thành khỏe mạnh khi đo 5 phút (đa số bằng điện tâm đồ); HRV tính từ PPG có thể cao hơn vài ms. Ngưỡng E–I cố định của Ewing (≥ 15) chỉ dùng khi chưa có tuổi; khi có tuổi hệ thống dùng ngưỡng theo tuổi ở mục trên. Bảng chỉ mang tính tầm soát, không thay thế chẩn đoán của bác sĩ.</p>
+
+{% if g.user and g.user.role == 'admin' %}
+<section class="card" id="chinh-nguong" style="margin-top:1rem">
+  <h2>Chỉnh ngưỡng (quản trị viên)</h2>
+  <p class="muted small">Kết luận Thấp / Cao dựa trên khoảng <strong>Bình thường từ – đến</strong>. “Mốc bất thường rõ” chỉ để AI nhấn mạnh mức độ trong phần giải thích (ví dụ E–I ≤ 10). Để trống mốc không dùng. Nhập theo đơn vị hiển thị (LF, HF: ms²). Thay đổi áp dụng ngay cho đánh giá và thông báo mới. Chỉnh ngưỡng của SDNN, RMSSD, E–I hay mức tăng nhịp khi đứng sẽ thay ngưỡng theo tuổi bằng ngưỡng đã chỉnh cho mọi tuổi.</p>
+  <form method="post" action="{{ url_for('info.edit_thresholds') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="tablewrap"><table>
+    <thead><tr><th>Chỉ số</th><th class="r">Mốc thấp rõ (≤)</th><th class="r">Bình thường từ</th><th class="r">Bình thường đến</th><th class="r">Mốc cao rõ (≥)</th></tr></thead>
+    <tbody>{% for gname, rows in groups %}{% for r in rows %}{% set s = r.spec %}{% if not s.boolean %}<tr>
+      <td>{{ s.label }}{% if s.unit %} <span class="muted small">({{ s.unit }})</span>{% endif %}</td>
+      {% for c in CUTS %}<td class="r"><label class="sr" for="{{ s.key }}.{{ c }}">{{ s.label }} {{ c }}</label><input type="text" inputmode="decimal" id="{{ s.key }}.{{ c }}" name="{{ s.key }}.{{ c }}" value="{{ '' if s.get(c) is none else (s.get(c)|todisplay(s)) }}" style="max-width:110px;text-align:right"></td>{% endfor %}
+    </tr>{% endif %}{% endfor %}{% endfor %}</tbody></table></div>
+    <div class="actions" style="margin-top:.8rem"><button class="btn">Lưu ngưỡng</button>
+      <button class="btn danger" name="action" value="reset" onclick="return confirm('Khôi phục toàn bộ ngưỡng mặc định?')">Khôi phục mặc định</button></div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

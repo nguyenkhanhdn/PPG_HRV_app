@@ -1,0 +1,15 @@
+{% set rows = recent if recent is defined else ms %}
+<div class="tablewrap"><table>
+<thead><tr><th>Thời gian</th><th>Phiên</th><th>Mức</th><th class="r">Nguy cơ tim mạch</th><th>Thần kinh tự chủ</th><th class="r">RMSSD</th><th class="r">E–I</th><th class="r">30:15</th><th class="r">SQI</th><th>Nguồn</th><th></th></tr></thead>
+<tbody>
+{% for m in rows %}<tr>
+  <td>{{ m.measured_at|dt }}</td><td class="muted">{{ m.session_id or '—' }}</td>
+  <td>{% if m.status == 'ok' %}<span class="badge {{ level_class(m.level) }}">{{ m.level }}</span>{% if m.af_flag %} <span class="badge red">nghi rung nhĩ</span>{% endif %}{% else %}<span class="badge grey">CẦN ĐO LẠI</span>{% endif %}</td>
+  <td class="r">{{ m.p_cvd|pct }}</td>
+  <td>{{ AUTO[m.auto_class] if m.auto_class is not none else '—' }}</td>
+  <td class="r">{{ m.features.get('RMSSD')|num(0) }}</td><td class="r">{{ m.features.get('EI_diff')|num(1) }}</td><td class="r">{{ m.features.get('r30_15')|num(2) }}</td>
+  <td class="r">{{ m.sqi|num(2) }}</td>
+  <td class="muted">{{ {'gsheet': 'Google Sheet', 'device': 'API', 'manual': 'nhập tay', 'upload': 'tệp', 'seed': 'dữ liệu mẫu'}.get(m.source, m.source) }}</td>
+  <td><a href="{{ url_for('main.measurement', mid=m.id) }}">Chi tiết</a></td>
+</tr>{% else %}<tr><td colspan="11" class="muted">Chưa có lần đo nào.</td></tr>{% endfor %}
+</tbody></table></div>

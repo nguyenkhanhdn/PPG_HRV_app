@@ -1,0 +1,4 @@
+{% if s.person %}<a href="{{ url_for('main.user_dashboard',user_id=s.person.id) }}">{{ s.person.full_name }}</a>
+{% elif s.sample %}<strong>{{ s.sample.name }}</strong>
+{% else %}—{% endif %}
+{% if s.sample %}<details><summary>Hồ sơ</summary>{% set p=s.sample %}{% include '_sheet_card.html' %}</details>{% endif %}

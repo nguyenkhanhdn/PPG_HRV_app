@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Theo dõi phiên đo{% endblock %}
+{% block content %}
+<section class="card" style="max-width:760px;margin:2rem auto">
+<p class="muted">Bước 3 / 3 · Google Sheet</p>
+<h1>{{ u.code }} · {{ u.full_name }}</h1>
+<p>{{ profile.height_cm or '—' }} cm · {{ profile.weight_kg or '—' }} kg {% if profile.height_cm and profile.weight_kg %} · BMI {{ (profile.weight_kg/(profile.height_cm/100)**2)|num(1) }}{% endif %}</p>
+<label>Mã lần đo · session_id<input readonly onclick="this.select()" style="font-size:1.3rem;font-weight:bold" value="{{ sid }}"></label>
+<p>Nhập mã lần đo này vào thiết bị hoặc chương trình ghi Sheet trước khi đo. Dùng cùng mã cho cả ba pha. Mỗi lượt mới cần một mã riêng.</p>
+{% if s %}<h2>{{ item.stage }} · {{ s.n_rows }} mẫu</h2>
+{% for x in item.metrics %}<p>{{ x.label }} · {{ x.value_text }} {{ x.unit }} <span class="badge {{ 'green' if x.status=='normal' else 'amber' }}">{{ x.status_label }}</span></p>{% endfor %}
+<p>{{ item.action }}</p>
+{% if not item.mid or s.data_changed %}<a href="{{ url_for('patients.sheet_detail',sid=sid) }}">Chi tiết kết quả đo</a>{% endif %}
+<a href="{{ url_for('patients.index_history',code=u.code) }}">Lịch sử chỉ số</a>
+{% if s.measurement_id and s.user_id==u.id %}<a class="btn" href="{{ url_for('main.measurement',mid=s.measurement_id) }}">Xem kết quả</a>{% endif %}
+{% else %}<p class="note">Đang chờ dữ liệu đúng mã. {{ 'Đồng bộ nền đã bật.' if enabled else 'Chọn Đồng bộ ngay sau khi thiết bị gửi dữ liệu.' }}</p>{% endif %}
+<div class="actions"><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn">Đồng bộ ngay</button></form>
+<a href="{{ url_for('main.user_dashboard',user_id=u.id) }}">Hồ sơ và kết quả</a><a href="{{ url_for('main.intake_start') }}">Đo mới</a></div></section>
+{% if enabled and (not s or s.state=='waiting') %}<script>setTimeout(()=>location.reload(),15000)</script>{% endif %}
+{% endblock %}

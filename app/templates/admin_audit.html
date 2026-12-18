@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block title %}Nhật ký hệ thống{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Nhật ký hệ thống</h1><p class="muted">200 sự kiện gần nhất</p></div></div>
+<section class="card"><div class="tablewrap"><table>
+<thead><tr><th>Thời gian</th><th>Người thực hiện</th><th>Hành động</th><th>Chi tiết</th></tr></thead>
+<tbody>{% for r in rows %}<tr><td class="small">{{ r.ts|dt('%d/%m/%Y %H:%M:%S') }}</td><td>{{ r.actor or '—' }}</td><td><code>{{ r.action }}</code></td><td class="small">{{ r.detail }}</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

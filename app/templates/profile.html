@@ -1,0 +1,27 @@
+{% extends 'base.html' %}{% from '_macros.html' import user_tabs, profile_fields %}
+{% block title %}Hồ sơ · {{ u.code }}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Hồ sơ</h1><p class="muted">Mã ẩn danh <strong>{{ u.code }}</strong> · tên đăng nhập {{ u.username }}</p></div></div>
+{{ user_tabs(u, 'profile', viewing_other) }}
+{% include '_sheet_panel.html' %}
+<div class="grid g2">
+<section class="card"><form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {{ profile_fields(u) }}
+  <div class="actions" style="margin-top:1rem"><button class="btn">Lưu hồ sơ</button><span class="muted small">Khi lưu, các lần đo cũ được phân tích lại theo hồ sơ mới.</span></div>
+</form></section>
+<section class="card">
+  <h2>Nguồn dữ liệu đo</h2>
+  <p>Lần đo được đọc từ Google Sheet. Hệ thống nhận phiên của bạn qua <strong>mã người dùng</strong>:</p>
+  <p><label>Mã người dùng</label><code class="tok">{{ u.code }}</code></p>
+  <p class="muted">Cột <code>session_id</code> trên sheet phải có dạng <code>{{ u.code }}-&lt;số lần đo&gt;</code>, ví dụ <code>{{ u.code }}-1</code>, <code>{{ u.code }}-2</code>. Mỗi phiên gồm sóng PPG 100 Hz của 3 pha: nghỉ 5 phút, thở sâu 1 phút, đứng dậy 1 phút.</p>
+  <details style="margin-top:1rem"><summary>Gửi gói đặc trưng qua HTTP (tùy chọn)</summary>
+  <p class="muted small" style="margin-top:.5rem">Dùng khi thiết bị tự tính đặc trưng. Mã thiết bị: <code class="tok">{{ u.device_token }}</code></p>
+  <form method="post" onsubmit="return confirm('Tạo mã mới? Mã cũ sẽ ngừng hoạt động.')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="new_token"><button class="btn ghost sm">Tạo mã mới</button></form>
+<pre>curl -X POST {{ request.url_root }}api/v1/measurements \
+  -H "Authorization: Bearer {{ u.device_token }}" \
+  -H "Content-Type: application/json" \
+  -d '{"id":"{{ u.code }}","SQI":0.97,"meanNN":850,"RMSSD":28, ...}'</pre></details>
+</section>
+</div>
+{% endblock %}

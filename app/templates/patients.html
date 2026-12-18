@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% block title %}Danh mục người bệnh{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Danh mục người bệnh</h1>
+  <p class="muted">{{ total }} người bệnh, mặc định xếp phiên mới nhất trước. Dùng Đo mới để thêm lượt vào đúng hồ sơ.</p></div>
+    <a class="btn" href="{{ url_for('main.intake_start') }}">Đo mới</a>
+</div>
+<section class="card">
+  <form method="get" class="actions" style="margin-bottom:.8rem">
+    <div class="chips">
+      <a class="{{ 'on' if not loc }}" href="{{ url_for('patients.index', q=q) }}">Tất cả ({{ total }})</a>
+      <a class="{{ 'on' if loc == 'can_kham' }}" href="{{ url_for('patients.index', loc='can_kham', q=q) }}">Cần khám ({{ counts.can_kham }})</a>
+      <a class="{{ 'on' if loc == 'thieu_tuoi' }}" href="{{ url_for('patients.index', loc='thieu_tuoi', q=q) }}">Chưa có tuổi/giới/chiều cao ({{ counts.thieu_tuoi }})</a>
+      <a class="{{ 'on' if loc == 'thieu' }}" href="{{ url_for('patients.index', loc='thieu', q=q) }}">Cần bổ sung hồ sơ ({{ counts.thieu }})</a>
+      <a class="{{ 'on' if loc == 'gsheet' }}" href="{{ url_for('patients.index', loc='gsheet', q=q) }}">Tự tạo từ sheet ({{ counts.gsheet }})</a>
+      <a class="{{ 'on' if loc == 'dang_do' }}" href="{{ url_for('patients.index', loc='dang_do', q=q) }}">Đang đo ({{ counts.dang_do }})</a>
+      <a class="{{ 'on' if loc=='unmatched' }}" href="{{ url_for('patients.index',loc='unmatched',q=q) }}">Chưa khớp Sheet</a>
+      {% if counts.mau or show_demo %}<a class="{{ 'on' if show_demo }}" href="{{ url_for('patients.index', loc='mau', q=q) }}">Dữ liệu mẫu ({{ counts.mau }})</a>{% endif %}
+    </div>
+    <input type="hidden" name="loc" value="{{ loc }}">
+    <label for="q" class="sr">Tìm theo mã, tên hoặc số thứ tự</label>
+    <input type="text" id="q" name="q" value="{{ q }}" placeholder="Mã, tên hoặc số thứ tự" style="max-width:240px;margin-left:auto">
+    <button class="btn ghost sm">Tìm</button>
+  </form>
+  <details style="margin:.7rem 0"><summary>Quản lý hồ sơ và đồng bộ</summary>
+  {% if g.user.role == 'admin' %}<div class="actions">
+    <form method="post" action="{{ url_for('patients.renumber') }}" onsubmit="return confirm('Đánh số lại toàn bộ người bệnh 1, 2, 3… theo thứ tự phiên trên Google Sheet? Tên đã sửa tay được giữ nguyên.')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ghost">Đánh số lại</button></form>
+    <form method="post" action="{{ url_for('patients.create_sample') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ghost">Tạo 24 hồ sơ mẫu riêng</button></form>
+    <a class="btn ghost" href="{{ url_for('admin.user_new') }}">Thêm người bệnh</a></div>{% endif %}
+{% if sheet_samples %}
+<details class="card"><summary>Hồ sơ theo mã Sheet ({{ sheet_samples|length }})</summary>
+<p>* Giá trị tự điền chưa xác minh, không lưu vào hồ sơ chính thức hoặc dùng cho AI.</p>
+<div class="tablewrap"><table><thead><tr><th>Mã</th><th>Họ tên</th><th>Tuổi</th><th>Giới</th><th>Cao (cm)</th><th>Nặng (kg)</th><th>BMI</th><th>HA tâm thu (mmHg)</th><th>Đái tháo đường</th><th>Tăng huyết áp</th></tr></thead>
+<tbody>{% for p in sheet_samples %}<tr>{% for key in ['code','name','age','sex','height_cm','weight_kg','bmi','sbp','diabetes','hypertension'] %}<td>{{ p[key] }}{% if key=='code' and p.conflict %}<br>Cần kiểm tra · {{ p.conflict }}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></details>
+{% endif %}
+  {% if show_demo %}<p class="flash warn">Dữ liệu tạo sẵn dùng để thử giao diện. Các mã này không liên kết với tín hiệu người bệnh thật.</p>{% endif %}
+  {% if rejected_count and not show_demo and g.user.role=='admin' %}
+  <form method="post" action="{{ url_for('patients.retry_rejected') }}" onsubmit="return confirm('Đọc lại tất cả phiên chưa đạt ở lượt đồng bộ tới? Phiên đủ điều kiện sẽ tạo kết quả và thông báo như đồng bộ thông thường.')">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ghost sm">Kiểm tra lại các phiên chưa đạt</button>
+  <small> Dùng khi đã sửa sóng nhưng số dòng và thời điểm cuối vẫn giữ nguyên.</small></form>
+  {% endif %}
+  {% if not show_demo %}
+  <details class="card" style="margin-bottom:1rem"><summary>Bổ sung hồ sơ thật bằng CSV</summary>
+  <p><a href="{{ url_for('patients.blank_profiles') }}">Tải mẫu trống theo session_id</a> · Giữ cột mã ở dạng văn bản. Điền tuổi, giới (1 nam, 0 nữ), chiều cao (cm), cân nặng (kg), huyết áp tâm thu (mmHg), đái tháo đường và tăng huyết áp (1 có, 0 không). Thông tin chưa biết để trống.</p>
+  <p>Chỉ điền ô còn thiếu. Nếu có dữ liệu mâu thuẫn thì hệ thống không nhập dòng nào. Lưu CSV UTF-8 trên máy được phép sử dụng.</p>
+  <form method="post" enctype="multipart/form-data" action="{{ url_for('patients.fill_profiles') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="file" name="profiles" accept=".csv" required>
+  <label><input type="checkbox" name="verified" value="1" required> Tôi đã đối chiếu dữ liệu thật với từng mã bệnh nhân</label><button class="btn ghost">Bổ sung hồ sơ</button></form></details>
+  {% endif %}
+  </details>
+  {% include '_pages.html' %}
+<div class="tablewrap"><table>
+  <thead><tr><th>Người bệnh</th><th>Chiều cao · Cân nặng · BMI</th><th>Số lần đo</th><th>Đo gần nhất</th><th>Chỉ số · Trạng thái</th><th>Đề xuất</th></tr></thead>
+  <tbody>{% for r in rows %}{% set v=r.latest %}<tr>
+  <td><strong>{{ r.code }}</strong><br>
+  {% if r.virtual %}{{ r.full_name }}{% else %}<a href="{{ url_for('main.user_dashboard',user_id=r.id) }}">{{ r.full_name }}</a>{% endif %}
+  {% if r.virtual or r.is_synthetic or v.state=='simulation' %}<br><small>Tham chiếu kiểm thử</small>{% endif %}</td>
+  <td>{% if r.virtual %}{% set p=v.sample %}{{ p.height_cm }} cm · {{ p.weight_kg }} kg<br>BMI {{ p.bmi }}<br><small>* Tự điền, chưa xác minh</small>
+  {% else %}
+  {{ r.height_cm|num(1) }} cm · {{ r.weight_kg|num(1) }} kg<br>
+  BMI {% if r.weight_kg and r.height_cm %}{{ (r.weight_kg / ((r.height_cm/100)**2))|num(1) }}{% else %}—{% endif %}
+  <details><summary>{% if r.gaps %}<span class="warn-text">Cần bổ sung hồ sơ</span>{% else %}Sửa hồ sơ{% endif %}</summary>
+  <small>{{ r.gaps|join(', ') if r.gaps else 'Đủ 7/7' }}</small>
+      <form method="post" action="{{ url_for('patients.update_basic', user_id=r.id) }}" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;width:min(22rem,72vw);padding:.7rem 0;white-space:normal">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path }}">
+    {% for key,label,lo,hi in [('age','Tuổi',10,110),('height_cm','Chiều cao (cm)',100,230),('weight_kg','Cân nặng (kg)',25,250),('sbp','HA tâm thu (mmHg)',70,260)] %}
+    <label>{{ label }}<input name="{{ key }}" type="number" step="{{ '1' if key=='age' else 'any' }}" min="{{ lo }}" max="{{ hi }}" value="{{ r[key] if r[key] is not none else '' }}" placeholder="Chưa có" style="width:100%"></label>
+    {% endfor %}
+    {% for key,label in [('male','Giới tính'),('dm','Đái tháo đường'),('htn','Tăng huyết áp')] %}
+    <label>{{ label }}<select name="{{ key }}" style="width:100%"><option value="">Chưa rõ</option><option value="0" {{ 'selected' if r[key]==0 }}>{{ 'Nữ' if key=='male' else 'Không' }}</option><option value="1" {{ 'selected' if r[key]==1 }}>{{ 'Nam' if key=='male' else 'Có' }}</option></select></label>
+    {% endfor %}
+
+<button class="btn sm">Lưu hồ sơ</button></form>
+  {% if g.user.role=='admin' %}<a href="{{ url_for('admin.user_edit',user_id=r.id) }}">{{ 'Đối chiếu mã' if not r.visits else 'Tài khoản' }}</a>{% endif %}</details>
+  {% endif %}</td>
+  <td class="r">{% if r.total_runs %}<a href="{{ url_for('patients.index_history',code=r.code) }}" title="Lịch sử chỉ số">{{ r.total_runs }}<br><small>Lịch sử</small></a>{% else %}{{ r.total_runs }}{% endif %}</td>
+  <td>{% if r.when %}{{ r.when|dt('%d/%m/%Y %H:%M') }}{% elif v %}<small>Chưa có giờ đo{% if v.line %} · Dòng {{ v.line }}{% endif %}</small>{% else %}—{% endif %}
+  {% if r.stage %}<br><span class="badge {{ 'green' if r.stage.startswith('Đã phân tích') else 'amber' if r.stage in ('Cần đo lại','Cần kiểm tra') else 'blue' }}">{{ r.stage }}</span>{% endif %}
+  {% if r.mid and not v.data_changed %}<br><a class="small" href="{{ url_for('main.measurement',mid=r.mid) }}">Chi tiết kết quả đo</a>
+  {% elif v.session_id %}<br><a class="small" href="{{ url_for('patients.sheet_detail',sid=v.session_id) }}">Chi tiết kết quả đo</a>{% endif %}</td>
+  <td>{% for x in r.metrics %}<div style="white-space:nowrap;margin:.22rem 0">{{ {'HR':'Nhịp nghỉ','sbp':'HA tâm thu','EI_diff':'E–I','r30_15':'30:15','dHR_stand':'Δ nhịp đứng'}.get(x.key,x.key) }} <b>{{ x.value_text }}</b> {{ x.unit }} <span class="badge {{ 'green' if x.status=='normal' else 'amber' }}">{{ {'normal':'Bình thường','low':'Thấp','high':'Cao'}[x.status] }}</span></div>{% else %}—{% endfor %}</td>
+  <td class="small" style="min-width:10rem;max-width:18rem;white-space:normal">{{ r.action or '—' }}</td>
+  </tr>{% else %}<tr><td colspan="6">Không có người bệnh phù hợp.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endblock %}

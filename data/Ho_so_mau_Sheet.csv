@@ -1,0 +1,25 @@
+﻿code,name,age,sex,height_cm,weight_kg,bmi,sbp,diabetes,hypertension,source
+P008-1,Người bệnh 01,22,Nam,167,60.2,21.6,108,Không,Không,Tạo sẵn – chỉ minh họa
+P009-1,Người bệnh 02,24,Nữ,163,55.4,20.9,102,Không,Không,Tạo sẵn – chỉ minh họa
+P009-2,Người bệnh 03,26,Nam,160,50.5,19.7,119,Không,Không,Tạo sẵn – chỉ minh họa
+P009-3,Người bệnh 04,28,Nữ,158,52.0,20.8,144,Không,Có,Tạo sẵn – chỉ minh họa
+P010-1,Người bệnh 05,30,Nam,180,79.1,24.4,113,Có,Không,Tạo sẵn – chỉ minh họa
+P011-1,Người bệnh 06,32,Nữ,160,57.1,22.3,132,Không,Không,Tạo sẵn – chỉ minh họa
+P012-1,Người bệnh 07,34,Nam,164,53.8,20.0,116,Không,Không,Tạo sẵn – chỉ minh họa
+P011-2,Người bệnh 08,36,Nữ,153,49.6,21.2,150,Không,Có,Tạo sẵn – chỉ minh họa
+P011-3,Người bệnh 09,38,Nam,179,74.2,23.2,133,Không,Không,Tạo sẵn – chỉ minh họa
+P011-4,Người bệnh 10,40,Nữ,167,56.5,20.3,118,Có,Không,Tạo sẵn – chỉ minh họa
+P011-5,Người bệnh 11,42,Nam,168,78.4,27.8,106,Không,Không,Tạo sẵn – chỉ minh họa
+P011-6,Người bệnh 12,44,Nữ,155,67.5,28.1,138,Không,Có,Tạo sẵn – chỉ minh họa
+P011-7,Người bệnh 13,46,Nam,163,67.9,25.6,126,Không,Không,Tạo sẵn – chỉ minh họa
+P012-2,Người bệnh 14,48,Nữ,157,54.4,22.1,121,Không,Không,Tạo sẵn – chỉ minh họa
+P012-3,Người bệnh 15,50,Nam,166,78.0,28.3,133,Có,Không,Tạo sẵn – chỉ minh họa
+P012-4,Người bệnh 16,52,Nữ,163,50.2,18.9,136,Không,Có,Tạo sẵn – chỉ minh họa
+P012-5,Người bệnh 17,54,Nam,167,73.4,26.3,121,Không,Không,Tạo sẵn – chỉ minh họa
+P013-1,Người bệnh 18,56,Nữ,158,60.8,24.4,105,Không,Không,Tạo sẵn – chỉ minh họa
+P013-2,Người bệnh 19,58,Nam,177,80.6,25.7,121,Không,Không,Tạo sẵn – chỉ minh họa
+P013-3,Người bệnh 20,60,Nữ,162,62.4,23.8,154,Có,Có,Tạo sẵn – chỉ minh họa
+P013-4,Người bệnh 21,62,Nam,177,59.0,18.8,125,Không,Không,Tạo sẵn – chỉ minh họa
+P014-1,Người bệnh 22,64,Nữ,155,55.0,22.9,119,Không,Không,Tạo sẵn – chỉ minh họa
+P014-2,Người bệnh 23,66,Nam,166,60.3,21.9,109,Không,Không,Tạo sẵn – chỉ minh họa
+P014-3,Người bệnh 24,68,Nữ,166,62.7,22.8,129,Không,Có,Tạo sẵn – chỉ minh họa

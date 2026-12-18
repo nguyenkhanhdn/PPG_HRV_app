@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Tầm soát tim mạch &amp; thần kinh tự chủ{% endblock %} · PPG/HRV</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230e5a62'/%3E%3Cpath d='M3 12h4l2-5 4 10 3-8 2 3h3' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar"><div class="in">
+  <a class="brand" href="{{ url_for('main.home') }}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h4l2-6 4 12 3-9 2 3h5"/></svg>
+    Tầm soát PPG/HRV</a>
+  {% if g.user %}
+  <nav aria-label="Điều hướng chính">
+    {% set ep = request.endpoint or '' %}
+    {% if g.user.role == 'user' %}
+    <a href="{{ url_for('main.user_dashboard', user_id=g.user.id) }}" class="{{ 'on' if ep.startswith('main.') and ep not in ('main.profile', 'main.user_chat', 'main.my_chat') }}">Kết quả của tôi</a>
+    <a href="{{ url_for('main.user_chat', user_id=g.user.id) }}" class="{{ 'on' if ep in ('main.user_chat', 'main.my_chat') }}">Hỏi bác sĩ AI</a>
+    <a href="{{ url_for('main.profile') }}" class="{{ 'on' if ep == 'main.profile' }}">Hồ sơ</a>
+    {% endif %}
+    {% if g.user.role in ('admin', 'staff') %}
+    <a href="{{ url_for('staff.overview') }}" class="{{ 'on' if ep.startswith('staff.') }}">Trang đầu</a>
+    <a href="{{ url_for('main.intake_start') }}" class="{{ 'on' if ep in ('main.intake_start','main.run_sheet') }}">Đo mới</a>
+    <a href="{{ url_for('patients.index') }}"  class="{{ 'on' if ep.startswith('patients.') or viewing_other }}">Người bệnh</a>
+    <a href="{{ url_for('notifications.index') }}" class="{{ 'on' if ep.startswith('notifications.') }}">Thông báo</a>
+    <a href="{{ url_for('admin.gsheet_page') }}" class="{{ 'on' if ep == 'admin.gsheet_page' }}">Google Sheet</a>
+    {% endif %}
+    <a href="{{ url_for('info.reference_page') }}" class="{{ 'on' if ep.startswith('info.') }}">Chỉ số chuẩn</a>
+    {% if g.user.role == 'admin' %}
+    <a href="{{ url_for('admin.users') }}" class="{{ 'on' if ep.startswith('admin.user') }}">Tài khoản</a>
+    <a href="{{ url_for('admin.audit_log') }}" class="{{ 'on' if ep == 'admin.audit_log' }}">Nhật ký</a>
+    {% endif %}
+    {% if g.user.role in ('admin', 'staff') %}
+    <a href="{{ url_for('admin.models') }}" class="{{ 'on' if ep == 'admin.models' }}">Mô hình AI</a>
+    {% endif %}
+  </nav>
+  <div class="who">
+    <a href="{{ url_for('auth.change_password') }}" class="whoname" title="Đổi mật khẩu">{{ g.user.full_name or g.user.username }} · {{ {'admin': 'Quản trị', 'staff': 'Nhân viên y tế', 'user': g.user.code}[g.user.role] }}</a>
+    <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Đăng xuất</button></form>
+  </div>
+  {% else %}
+  <nav aria-label="Điều hướng chính"><a href="{{ url_for('info.reference_page') }}" class="{{ 'on' if (request.endpoint or '').startswith('info.') }}">Chỉ số tham chiếu</a>
+    <a href="{{ url_for('auth.login') }}">Đăng nhập</a></nav>
+  {% endif %}
+</div></header>
+<main>
+  {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}" role="status">{{ msg }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<footer><p><a href="{{ url_for('info.reference_page') }}">Bảng chỉ số tham chiếu</a> · Kết quả mang tính <strong>tầm soát</strong>, không thay thế chẩn đoán của bác sĩ. Mô hình AI hiện được huấn luyện trên dữ liệu tạo sẵn, chưa được kiểm chứng lâm sàng. Nếu có đau ngực, khó thở, ngất – hãy gọi cấp cứu 115.</p></footer>
+{% block scripts %}{% endblock %}
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

@@ -1,0 +1,5 @@
+<div class="small">{{ p.code }} · {{ p.age }} tuổi · {{ p.sex }}<br>
+{{ p.height_cm }} cm · {{ p.weight_kg }} kg · BMI {{ p.bmi }} kg/m²<br>
+Huyết áp tâm thu {{ p.sbp }} mmHg<br>Đái tháo đường {{ p.diabetes }} · Tăng huyết áp {{ p.hypertension }}
+{% if p.auto %}<p class="warn-text">* Tự điền để tham khảo, chưa xác minh. Không dùng cho AI.</p>{% endif %}
+{% if p.conflict %}<p class="warn-text">Cần kiểm tra trên Sheet · {{ p.conflict }}</p>{% endif %}</div>

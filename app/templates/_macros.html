@@ -1,0 +1,128 @@
+{% macro user_tabs(u, active, viewing_other) %}
+{% if viewing_other %}<div class="viewing">Đang xem hồ sơ của <strong>{{ u.code }}</strong>{% if u.full_name %} – {{ u.full_name }}{% endif %}{% if u.is_synthetic %} <span class="badge grey">dữ liệu tạo sẵn</span>{% endif %} · <a href="{{ url_for('staff.overview') }}">← Danh sách theo dõi</a></div>{% endif %}
+<div class="tabs">
+  <a class="{{ 'on' if active == 'dash' }}" href="{{ url_for('main.user_dashboard', user_id=u.id) }}">Tổng quan</a>
+  <a class="{{ 'on' if active == 'history' }}" href="{{ url_for('main.history', user_id=u.id) }}">Lịch sử đo</a>
+  <a class="{{ 'on' if active == 'new' }}" href="{{ url_for('main.measurement_new', user_id=u.id) }}">Thêm lần đo</a>
+  <a class="{{ 'on' if active == 'profile' }}" href="{{ url_for('main.user_profile', user_id=u.id) if viewing_other else url_for('main.profile') }}">Hồ sơ lâm sàng</a>
+  <a class="{{ 'on' if active == 'chat' }}" href="{{ url_for('main.user_chat', user_id=u.id) }}">Hỏi bác sĩ AI</a>
+</div>
+{% endmacro %}
+
+{% macro result_block(m) %}
+{% set r = m.result %}
+<div class="grid g3">
+  <section class="card level {{ level_class(m.level) }}">
+    <h3>Mức khuyến nghị</h3>
+    <div class="big">{{ m.level }}</div>
+    <p class="muted small" style="margin-top:.4rem">Đo lúc {{ m.measured_at|dt }} · SQI {{ m.sqi|num(2) }}</p>
+    {% if m.af_flag %}<p><span class="badge red">Nhịp không đều – nghi rung nhĩ</span></p>
+    {% else %}<p class="muted small">Không phát hiện nhịp không đều. Lưu ý: điều này không loại trừ rung nhĩ.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h3>Nguy cơ biến chứng tim mạch</h3>
+    <div class="kpi">{{ (r.p_cvd * 100)|round|int }}<small>% · {{ 'cao' if r.p_cvd >= 0.5 else ('trung bình' if r.p_cvd >= 0.3 else 'thấp') }}</small></div>
+    <div class="meter" role="img" aria-label="Thang nguy cơ: dưới 30% thấp, 30 đến 50% trung bình, từ 50% cao">
+      <i style="left:{{ (r.p_cvd * 100)|round(1) }}%"></i><span style="left:30%">30%</span><span style="left:50%">50%</span>
+    </div>
+    <p class="muted small">Xác suất thuộc nhóm nguy cơ cao theo mô hình B (hồi quy logistic).</p>
+  </section>
+  <section class="card">
+    <h3>Chức năng thần kinh tự chủ</h3>
+    {% if r.p_auto %}
+    <div class="kpi" style="font-size:1.45rem">{{ r.auto }}</div>
+    <div class="bars" style="margin-top:.7rem">
+      {% for name in AUTO %}<span class="{{ 'on' if loop.index0 == r.auto_class }}">{{ name }}</span>
+      <span class="bar"><b style="width:{{ (r.p_auto[loop.index0] * 100)|round }}%"></b></span>
+      <span class="num {{ 'on' if loop.index0 == r.auto_class }}">{{ (r.p_auto[loop.index0] * 100)|round|int }}%</span>{% endfor %}
+    </div>
+    <p class="muted small" style="margin-top:.6rem">Mô hình A {{ r.model_A }}{% if r.ewing_fixed is not none %} · Ewing ngưỡng cố định: {{ ['bình thường', 'giới hạn', 'bất thường'][r.ewing_fixed] }}{% endif %}</p>
+    {% else %}<p class="muted">Không đủ dữ liệu để đánh giá.</p>{% endif %}
+  </section>
+</div>
+{% if r.warnings %}<div class="note" style="margin-top:1rem"><strong>Lưu ý về độ tin cậy</strong><ul>{% for w in r.warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>{% endif %}
+<div class="grid g2" style="margin-top:1rem">
+  <section class="card">
+    <h2>Vì sao có kết quả này</h2>
+    {% if r.note_items %}<ul class="clean">{% for n in r.note_items %}<li class="s{{ n.sev }}">{{ n.text }}</li>{% endfor %}</ul>
+    {% else %}<p class="muted">Không có chỉ số nào lệch khỏi ngưỡng tham chiếu theo tuổi.</p>{% endif %}
+    {% if r.contributions %}
+    <h3 style="margin-top:1rem">Yếu tố ảnh hưởng tới nguy cơ tim mạch</h3>
+    {% set mx = r.contributions|map(attribute='effect')|map('abs')|max %}
+    <div class="contrib">
+      {% for c in r.contributions %}<span>{{ c.label }}</span>
+      <span class="track"><b class="{{ 'up' if c.effect > 0 else 'down' }}" style="width:{{ (c.effect|abs / mx * 48)|round(1) }}%"></b></span>
+      <span class="muted">{{ 'tăng nguy cơ' if c.effect > 0 else 'giảm nguy cơ' }}</span>{% endfor %}
+    </div>
+    <p class="muted small" style="margin-top:.5rem">So với người trung bình trong quần thể huấn luyện.</p>
+    {% endif %}
+  </section>
+  <section class="card">
+    <h2>Khuyến nghị</h2>
+    <ul class="clean">{% for x in r.recommendations %}<li>{{ x }}</li>{% endfor %}</ul>
+  </section>
+</div>
+{% endmacro %}
+
+{% macro profile_fields(u) %}
+<div class="fields">
+  <div><label for="full_name">Họ tên <span class="u">(tùy chọn)</span></label><input type="text" id="full_name" name="full_name" value="{{ u.full_name or '' }}" autocomplete="name"></div>
+  <div><label for="phone">Điện thoại</label><input type="text" id="phone" name="phone" value="{{ u.phone or '' }}" autocomplete="tel"></div>
+  <div><label for="email">Email</label><input type="email" id="email" name="email" value="{{ u.email or '' }}" autocomplete="email"></div>
+</div>
+<h3 style="margin-top:1.2rem">Thông tin lâm sàng (đầu vào của mô hình AI)</h3>
+<div class="fields">
+  {% set yr = now_local().year %}
+  <div><label for="age">Tuổi <span class="u">(năm)</span></label><input type="number" id="age" name="age" value="{{ u.age if u.age is defined and u.age not in (none, '') else (age_of(u) or '') }}" min="10" max="110" data-year="{{ yr }}"
+       oninput="var b=document.getElementById('birth_year');b.value=this.value?(+this.dataset.year - +this.value):''"
+       aria-describedby="age-help"></div>
+  <div><label for="birth_year">hoặc năm sinh</label><input type="number" id="birth_year" name="birth_year" value="{{ u.birth_year or '' }}" min="{{ yr - 110 }}" max="{{ yr - 10 }}"
+       oninput="var a=document.getElementById('age');a.value=this.value?({{ yr }} - +this.value):''"></div>
+  <div><label for="male">Giới</label><select id="male" name="male"><option value="">— chưa khai —</option><option value="1" {{ 'selected' if u.male|string == '1' }}>Nam</option><option value="0" {{ 'selected' if u.male|string == '0' }}>Nữ</option></select></div>
+  <div><label for="height_cm">Chiều cao <span class="u">(cm)</span></label><input type="text" inputmode="decimal" id="height_cm" name="height_cm" value="{{ u.height_cm or '' }}"></div>
+  <div><label for="weight_kg">Cân nặng <span class="u">(kg)</span></label><input type="text" inputmode="decimal" id="weight_kg" name="weight_kg" value="{{ u.weight_kg or '' }}"></div>
+  <div><label for="sbp">Huyết áp tâm thu tự đo <span class="u">(mmHg)</span></label><input type="text" inputmode="decimal" id="sbp" name="sbp" value="{{ u.sbp or '' }}"></div>
+  <div><label for="dm">Đái tháo đường</label><select id="dm" name="dm"><option value="">— chưa khai —</option><option value="1" {{ 'selected' if u.dm|string == '1' }}>Có</option><option value="0" {{ 'selected' if u.dm|string == '0' }}>Không</option></select></div>
+  <div><label for="htn">Tăng huyết áp</label><select id="htn" name="htn"><option value="">— chưa khai —</option><option value="1" {{ 'selected' if u.htn|string == '1' }}>Có</option><option value="0" {{ 'selected' if u.htn|string == '0' }}>Không</option></select></div>
+</div>
+<p class="muted small" id="age-help" style="margin-top:.4rem">Tuổi dùng để chọn <a href="{{ url_for('info.reference_page') }}#theo-tuoi">ngưỡng chuẩn theo nhóm tuổi</a> (SDNN, RMSSD, E–I, mức tăng nhịp khi đứng) và để mô hình AI hiệu chỉnh; sửa tuổi sẽ đánh giá lại mọi lần đo.</p>
+<div style="margin-top:.8rem"><label for="notes">Ghi chú <span class="u">(thuốc đang dùng, bệnh kèm…)</span></label><textarea id="notes" name="notes" rows="2">{{ u.notes or '' }}</textarea></div>
+{% endmacro %}
+
+{% macro status_chip(it, show_ref=true) %}<span class="chip {{ it.color if it.color is defined else REF_STATUS[it.status][1] }}" title="{{ it.text }}"><b>{{ it.label }}</b> {{ it.value_text if it.value_text is defined else it.value }}{% if it.unit and (it.value_text if it.value_text is defined else it.value) not in ('Có', 'Không') %} {{ it.unit }}{% endif %}{% if show_ref %} <i>· chuẩn {{ it.normal_text if it.normal_text is defined else it.normal }}</i>{% endif %}</span>{% endmacro %}
+
+{% macro sync_line(sync, compact=false) %}
+<span class="syncline {{ 'bad' if sync and not sync.ok }}" data-sync>
+{% if not sync %}Chưa đồng bộ Google Sheet lần nào.
+{% elif sync.ok %}Đồng bộ Google Sheet lúc <b data-sync-at>{{ sync.at|dt('%H:%M:%S') }}</b>{% if not compact %} · {{ sync.n_sessions }} phiên trên sheet{% endif %}
+{% else %}Đồng bộ lỗi lúc {{ sync.at|dt('%H:%M:%S') }}: {{ sync.error }}{% endif %}
+</span>
+{% endmacro %}
+
+{% macro eval_panel(ev, title='Đánh giá các chỉ số', u=none, edit=false) %}
+<section class="card">
+  <div class="pagehead" style="margin-bottom:.6rem"><h2 style="margin:0">{{ title }}</h2>
+    <div class="chips counts"><span class="concl low">{{ ev.counts.low }} thấp</span><span class="concl normal">{{ ev.counts.normal }} bình thường</span><span class="concl high">{{ ev.counts.high }} cao</span></div></div>
+  {{ result_table(ev.rows) }}
+  {{ age_line(ev, u, edit) }}
+  <p class="muted small" style="margin-top:.4rem">So với <a href="{{ url_for('info.reference_page') }}">ngưỡng chuẩn y khoa</a>; <sup>*</sup> ngưỡng của đề tài.</p>
+</section>
+{% endmacro %}
+
+{% macro basis_tag(r) %}{% if r.age_based %}<br><span class="agebasis" title="Ngưỡng theo nhóm tuổi">{{ r.basis }}</span>{% elif r.age_missing %}<br><span class="agebasis miss" title="Chưa có tuổi – đang dùng ngưỡng chung">ngưỡng chung · chưa có tuổi</span>{% endif %}{% endmacro %}
+
+{% macro age_line(ev, u=none, edit=false) %}
+<p class="ageline {{ 'miss' if ev.age is none }}" style="margin-top:.6rem">{% if ev.age is none %}<b>Chưa có tuổi.</b> {% endif %}{{ ev.age_note }}{% if ev.age is none and u and edit %} <a href="{{ url_for('main.user_profile', user_id=u.id) }}#age">Bổ sung tuổi</a>{% endif %}</p>
+{% endmacro %}
+
+{% macro result_table(rows, show_text=true) %}
+<div class="tablewrap"><table class="restable">
+  <thead><tr><th>Chỉ số</th><th class="r">Giá trị đo / Ngưỡng chuẩn</th><th>Kết luận</th>{% if show_text %}<th>Ý nghĩa</th>{% endif %}</tr></thead>
+  <tbody>{% for r in rows %}<tr class="st-{{ r.status }}">
+    <td>{{ r.label }}{% if r.project %}<sup title="Ngưỡng của đề tài, chưa phải chuẩn y khoa">*</sup>{% endif %}</td>
+    <td class="r num"><b>{{ r.value_text }}</b> <span class="muted">/ {{ r.standard }}</span>{% if r.unit %} <span class="muted small">{{ r.unit }}</span>{% endif %}{{ basis_tag(r) }}</td>
+    <td><span class="concl {{ r.status }}">{{ r.status_label }}</span></td>
+    {% if show_text %}<td class="small">{{ r.text }}</td>{% endif %}
+  </tr>{% else %}<tr><td colspan="4" class="muted">Không có chỉ số nào để so chuẩn.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endmacro %}

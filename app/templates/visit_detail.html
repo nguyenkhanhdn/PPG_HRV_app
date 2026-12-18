@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Chi tiết kết quả đo{% endblock %}
+{% block content %}
+<a href="{{ url_for('patients.index',q=v.display_code) }}">← Người bệnh</a>
+<section class="card">
+<h1>Chi tiết kết quả đo · {{ v.display_code }}</h1>
+<p>{{ v.session_id }} · {{ v.n_rows }} mẫu {% if v.line %} · Dòng {{ v.line }}{% endif %}</p>
+{% if v.state=='simulation' %}<p class="note">Tín hiệu thử, chỉ dùng kiểm thử.</p>{% endif %}
+<h2>{{ item.stage }}</h2><p class="note">{{ item.action }}</p>
+{% if item.all_metrics %}<div class="tablewrap"><table><thead><tr><th>Chỉ số</th><th>Giá trị</th><th>Tham chiếu</th><th>Đánh giá</th></tr></thead>
+<tbody>{% for x in item.all_metrics %}<tr><td>{{ x.label }}</td><td>{{ x.value_text }} {{ x.unit }}</td><td>{{ x.standard or '—' }}</td><td>{% if x.status!='na' %}<span class="badge {{ 'green' if x.status=='normal' else 'amber' }}">{{ x.status_label }}</span>{% else %}—{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+<p>So sánh theo ngưỡng tham chiếu của ứng dụng. Kết quả này không phải chẩn đoán.</p>
+<a href="{{ url_for('patients.index_history',code=v.display_code) }}">Lịch sử chỉ số</a>
+{% if v.data_changed %}<p class="flash warn">Dữ liệu đã thay đổi. Cần kiểm tra lại trước khi dùng kết quả cũ.</p>
+{% elif v.sqi_report %}{% set tech=v.sqi_report|fromjson %}{% include '_tech.html' %}{% endif %}
+<p>Ngưỡng kỹ thuật từng pha và toàn phiên là 0,70. Để phân tích AI, SQI toàn phiên cần đạt {{ limit|num(2) }} và các đặc trưng phải đáp ứng điều kiện đầu vào.</p>
+<p style="white-space:pre-line">{{ v.detail or '' }}</p>
+{% if v.on_sheet and v.state in ('simulation','imported','rejected','retake') %}<form method="post" action="{{ url_for('admin.gsheet_page') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="review_phases"><input type="hidden" name="session_id" value="{{ v.session_id }}"><button class="btn ghost">Kiểm tra 3 pha hiện tại</button></form>{% endif %}
+</section>{% endblock %}

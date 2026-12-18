@@ -1,0 +1,279 @@
+<!doctype html><meta charset=utf-8><title>Kiểm tra PPG 10 Hz</title><style>body{font:16px/1.5 Arial;color:#153347;margin:4% auto;max-width:1000px;padding:0 3%}h2,b{color:#006b69}table{width:100%;font-size:14px;border-collapse:collapse;text-align:right}td,th{padding:6px;border:1px solid #dae5e7}th{background:#174459;color:white}tr:nth-child(even){background:#edf6f6}p{margin:10px 0}section{break-before:page}@media print{body{font-size:13px}table{font-size:12px}}</style>
+<b>KIỂM TRA KỸ THUẬT • 14/12/2026 • PPG 10 Hz</b><h1>Vì sao 8 phiên đều bị loại?</h1>
+<p>Đọc tab PPG_10Hz của bảng nhip_tim, dòng 79.802–113.401. Mỗi phiên đủ 4.200 mẫu, mốc 0–419.900 ms cách nhau 100 ms. Dữ liệu ghi trên bảng chưa xác nhận thời điểm lấy mẫu vật lý. Không có kênh đo chuyển động trong bốn cột đã đọc.</p>
+<h2>01 · Tác động của bộ lọc biên độ</h2>
+<p>ml/ppg_sim.py lấy trung vị hệ số biên độ của các đỉnh có điểm khớp trên 0,95. Khi hệ số nằm ngoài khoảng mở 0,6–1,6 lần trung vị toàn phiên, mã hạ điểm dương về 0. Điểm trước và sau được tính trên các đỉnh ứng viên ở lượt xử lý được chọn. SQI cuối còn xét khoảng mất mẫu và đỉnh trùng.</p><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Phiên</th>
+      <th>Ảnh</th>
+      <th>Trước lọc</th>
+      <th>Sau lọc</th>
+      <th>Giảm điểm</th>
+      <th>SQI cuối</th>
+      <th>Bỏ nhịp (%)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>P012-5</td>
+      <td>0,310</td>
+      <td>0,738</td>
+      <td>0,442</td>
+      <td>189/379</td>
+      <td>0,416</td>
+      <td>92,612</td>
+    </tr>
+    <tr>
+      <td>P013-1</td>
+      <td>0,440</td>
+      <td>0,805</td>
+      <td>0,454</td>
+      <td>172/388</td>
+      <td>0,454</td>
+      <td>87,629</td>
+    </tr>
+    <tr>
+      <td>P013-2</td>
+      <td>0,470</td>
+      <td>0,782</td>
+      <td>0,522</td>
+      <td>200/533</td>
+      <td>0,522</td>
+      <td>86,116</td>
+    </tr>
+    <tr>
+      <td>P013-3</td>
+      <td>0,510</td>
+      <td>0,766</td>
+      <td>0,449</td>
+      <td>241/497</td>
+      <td>0,440</td>
+      <td>92,958</td>
+    </tr>
+    <tr>
+      <td>P013-4</td>
+      <td>0,600</td>
+      <td>0,944</td>
+      <td>0,601</td>
+      <td>230/602</td>
+      <td>0,601</td>
+      <td>47,176</td>
+    </tr>
+    <tr>
+      <td>P014-1</td>
+      <td>0,810</td>
+      <td>0,948</td>
+      <td>0,812</td>
+      <td>99/576</td>
+      <td>0,805</td>
+      <td>23,958</td>
+    </tr>
+    <tr>
+      <td>P014-2</td>
+      <td>0,780</td>
+      <td>0,944</td>
+      <td>0,776</td>
+      <td>102/511</td>
+      <td>0,780</td>
+      <td>27,451</td>
+    </tr>
+    <tr>
+      <td>P014-3</td>
+      <td>0,830</td>
+      <td>0,973</td>
+      <td>0,826</td>
+      <td>83/516</td>
+      <td>0,826</td>
+      <td>22,481</td>
+    </tr>
+  </tbody>
+</table>
+<p><b>P014-3</b> có 83 đỉnh bị giảm điểm dù không có bước nhảy liên tiếp trên 1.000 đơn vị. P013-4 và ba phiên P014 đều có điểm trước lọc trên 0,94. Điểm này chưa được kiểm định để thay SQI.</p>
+<p><b>Bốn phiên đầu</b> chỉ còn 1–8 khoảng nghỉ hợp lệ. SQI tính lại khác ảnh ngay cả khi làm tròn. Cần đối chiếu bản dữ liệu tại thời điểm chụp, cấu hình tab và phiên bản máy chủ. Tab đọc được có gid 1684950532, URL mặc định trong ZIP ghi 1082136624. Chưa xác định nguyên nhân chênh lệch.</p>
+<section><h2>02 · Dữ liệu và điểm từng pha</h2><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Phiên</th>
+      <th>Bước &gt;1.000</th>
+      <th>Mức 65.535</th>
+      <th>Bội 8.192 bị lọc</th>
+      <th>Nghỉ</th>
+      <th>Thở sâu</th>
+      <th>Đứng</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>P012-5</td>
+      <td>1297</td>
+      <td>31</td>
+      <td>19</td>
+      <td>0,325</td>
+      <td>0,097</td>
+      <td>0,370</td>
+    </tr>
+    <tr>
+      <td>P013-1</td>
+      <td>1624</td>
+      <td>119</td>
+      <td>32</td>
+      <td>0,247</td>
+      <td>0,727</td>
+      <td>0,591</td>
+    </tr>
+    <tr>
+      <td>P013-2</td>
+      <td>2063</td>
+      <td>0</td>
+      <td>105</td>
+      <td>0,421</td>
+      <td>0,726</td>
+      <td>0,771</td>
+    </tr>
+    <tr>
+      <td>P013-3</td>
+      <td>715</td>
+      <td>15</td>
+      <td>48</td>
+      <td>0,466</td>
+      <td>0,672</td>
+      <td>0,579</td>
+    </tr>
+    <tr>
+      <td>P013-4</td>
+      <td>42</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0,564</td>
+      <td>0,846</td>
+      <td>0,904</td>
+    </tr>
+    <tr>
+      <td>P014-1</td>
+      <td>12</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0,841</td>
+      <td>0,979</td>
+      <td>0,701</td>
+    </tr>
+    <tr>
+      <td>P014-2</td>
+      <td>1</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0,756</td>
+      <td>0,859</td>
+      <td>0,906</td>
+    </tr>
+    <tr>
+      <td>P014-3</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0,799</td>
+      <td>0,926</td>
+      <td>0,897</td>
+    </tr>
+  </tbody>
+</table><p>Bước nhảy là trị tuyệt đối chênh lệch hai mẫu liên tiếp, chỉ dùng mô tả. Điểm pha được tính lại với mẫu nhịp riêng bằng process_lowrate sau tiền xử lý toàn phiên, không chạy bước sửa gai bổ sung. Không cộng hoặc lấy trung bình để suy ra SQI toàn phiên.</p>
+<h2>03 · Chỉ số thử nghiệm trước khi chặn AI</h2><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Phiên</th>
+      <th>NN nghỉ</th>
+      <th>RMSSD (ms)</th>
+      <th>SDNN (ms)</th>
+      <th>E−I (bpm)</th>
+      <th>E/I</th>
+      <th>30∶15</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>P012-5</td>
+      <td>8</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>P013-1</td>
+      <td>3</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>P013-2</td>
+      <td>4</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>P013-3</td>
+      <td>1</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>P013-4</td>
+      <td>169</td>
+      <td>19,63</td>
+      <td>23,22</td>
+      <td>13,86</td>
+      <td>1,18</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>P014-1</td>
+      <td>288</td>
+      <td>37,49</td>
+      <td>46,58</td>
+      <td>13,81</td>
+      <td>1,19</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>P014-2</td>
+      <td>221</td>
+      <td>35,98</td>
+      <td>41,98</td>
+      <td>7,90</td>
+      <td>1,12</td>
+      <td>1,08</td>
+    </tr>
+    <tr>
+      <td>P014-3</td>
+      <td>228</td>
+      <td>36,52</td>
+      <td>51,01</td>
+      <td>11,21</td>
+      <td>1,17</td>
+      <td>—</td>
+    </tr>
+  </tbody>
+</table><p>— nghĩa là thiếu kết quả. Mã yêu cầu tối thiểu 60 khoảng hợp lệ và 40 cặp khoảng liền nhau để tính HRV nghỉ. Cả tám phiên đều chưa đạt SQI 0,90. Các số này chỉ dùng kiểm tra thuật toán, không dùng kết luận sức khỏe.</p>
+<section><h2>04 · Huấn luyện lại từ dữ liệu tạo sẵn</h2>
+<p>Chạy ml/train_models.py trên bản sao, giữ nguyên mô hình gốc trong gói. Dùng 2.563/3.000 phiên tạo sẵn. Đối chiếu ml/metrics.json với metrics_rerun.json.</p>
+<table><tr><th>Chỉ số</th><th>Gốc</th><th>Chạy lại</th></tr>
+<tr><td>A · Accuracy kiểm định chéo 5 phần</td><td>92,04%</td><td>92,00%</td></tr>
+<tr><td>A · Macro-F1 kiểm định chéo</td><td>0,8365</td><td>0,8346</td></tr>
+<tr><td>A · Accuracy tập giữ lại (1.193)</td><td>94,72%</td><td>94,64%</td></tr>
+<tr><td>A · Macro-F1 tập giữ lại</td><td>0,8938</td><td>0,8920</td></tr>
+<tr><td>B · AUC tập giữ lại</td><td>0,9653</td><td>0,9653</td></tr>
+<tr><td>A · Accuracy / Macro-F1 trên Excel tạo sẵn (108)</td><td>66,67% / 0,5531</td><td>66,67% / 0,5531</td></tr></table>
+<p>Trên bộ Excel, lớp giữa đúng 0/36. Tập giữ lại tham gia chọn thuật toán A nên cần một tập độc lập mới. Hàm usable khi huấn luyện cũng chưa áp dụng phép so sánh RMSSD với RMSSD_mad của máy chủ. Không có nhãn chuẩn cho tám phiên để tính độ chính xác thực tế.</p>
+<h2>05 · Kiểm tra tiếp theo</h2><p>Đối chiếu bản ghi cảm biến với dữ liệu sau truyền ở P013-1 và P013-2. Với nhóm P014, thử so sánh biên độ theo từng pha với quy tắc toàn phiên trên dữ liệu có đỉnh được đánh dấu độc lập. Đánh giá sai số khoảng nhịp và RMSSD trước khi thay ngưỡng. Giữ nguyên chặn AI trong thời gian kiểm tra.</p>
+<p>Gói mã bổ sung thông tin trên trang đồng bộ cho phiên xử lý mới. Chạy <code>python audit.py du_lieu.csv</code> từ thư mục dự án sau khi cài requirements.txt. CSV gồm session_id, t_ms, phase, amplitude_AU, mỗi phiên đủ 4.200 mẫu 10 Hz theo 300/60/60 giây. Sao lưu ket_qua_moi.csv trước khi chạy vì tệp sẽ được ghi lại. Cột opposite là SQI khi thử đảo chiều, không dùng chọn kết quả. Báo cáo HTML là bản tĩnh.</p></section>

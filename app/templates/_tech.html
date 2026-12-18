@@ -1,0 +1,5 @@
+<div style="margin:.4rem 0;white-space:normal;min-width:11rem">
+<span class="badge {{ 'green' if tech.complete else 'amber' }}">{{ 'Đạt SQI kỹ thuật' if tech.complete else 'Cần xem lại SQI' }}</span>
+<div class="small">{{ tech.count }}/3 pha ≥ 0,70 · Toàn phiên {{ tech.sqi|num(4) }}</div>
+<small class="muted">Điểm kỹ thuật, không phải kết luận sức khỏe.</small>
+</div>

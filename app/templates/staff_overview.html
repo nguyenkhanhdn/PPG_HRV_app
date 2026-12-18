@@ -1,0 +1,53 @@
+{% extends 'base.html' %}{% from '_macros.html' import sync_line %}
+{% block title %}Trang đầu{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Trang đầu</h1><p class="muted">Thông báo kết quả mới từ Google Sheet và danh sách người bệnh cần theo dõi.</p></div>
+  <div class="syncbox">{{ sync_line(sync) }}<span class="muted small">· tự động cập nhật</span>
+    {% if stats.waiting %}<span class="badge blue">{{ stats.waiting }} phiên đang đo</span>{% endif %}</div></div>
+
+<section class="card" style="margin-bottom:1rem" id="notif-panel">
+  <div class="pagehead" style="margin-bottom:.6rem"><h2 style="margin:0">Thông báo chưa xem <span class="badge {{ 'red' if stats.unacked else 'grey' }}" data-unacked>{{ stats.unacked }}</span></h2>
+    <div class="actions"><a href="{{ url_for('notifications.index') }}">Tất cả thông báo →</a>
+      {% if stats.unacked %}<form method="post" action="{{ url_for('notifications.ack_all') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ghost sm">Đánh dấu tất cả đã xem</button></form>{% endif %}</div></div>
+  <div class="stack notifs" data-feed data-after="{{ last_notif_id }}">{% with items=notes, compact=false %}{% include '_notif_list.html' %}{% endwith %}</div>
+  <p class="muted empty-note" {{ 'hidden' if notes }}>Không có thông báo mới. Kết quả sẽ hiện ở đây ngay khi một phiên đo trên Google Sheet được phân tích xong.</p>
+</section>
+
+<div class="grid g4" style="margin-bottom:1rem">
+  <div class="card level red"><h3>Cần khám</h3><div class="kpi">{{ counts['CẦN KHÁM'] }}</div></div>
+  <div class="card level amber"><h3>Theo dõi</h3><div class="kpi">{{ counts['THEO DÕI'] }}</div></div>
+  <div class="card level green"><h3>Bình thường</h3><div class="kpi">{{ counts['BÌNH THƯỜNG'] }}</div></div>
+  <div class="card"><h3>Nghi rung nhĩ</h3><div class="kpi">{{ stats.af }}</div></div>
+  <div class="card"><h3>Người bệnh / đã đo</h3><div class="kpi">{{ stats.users }}<small> / {{ stats.measured }}</small></div><p class="muted small"><a href="{{ url_for('patients.index', loc='gsheet') }}">{{ stats.new_patients }} tự tạo từ sheet</a></p></div>
+  <div class="card"><h3>Lần đo / phiên bị loại</h3><div class="kpi">{{ stats.total_meas }}<small> / {{ stats.retake }}</small></div></div>
+</div>
+<section class="card">
+  <h2>Danh sách theo dõi <span class="muted small" style="font-weight:400">– kết quả mới nhất ở trên cùng</span></h2>
+  <form method="get" class="actions" style="margin-bottom:.8rem">
+    <div class="chips">
+      <a class="{{ 'on' if not level }}" href="{{ url_for('staff.overview', q=q) }}">Tất cả</a>
+      {% for lv in ('CẦN KHÁM', 'THEO DÕI', 'BÌNH THƯỜNG') %}<a class="{{ 'on' if level == lv }}" href="{{ url_for('staff.overview', level=lv, q=q) }}">{{ lv|capitalize }} ({{ counts[lv] }})</a>{% endfor %}
+    </div>
+    <input type="hidden" name="level" value="{{ level }}">
+    <label for="q" class="sr">Tìm theo mã hoặc tên</label>
+    <input type="text" id="q" name="q" value="{{ q }}" placeholder="Tìm theo mã hoặc tên" style="max-width:240px;margin-left:auto">
+    <button class="btn ghost sm">Tìm</button>
+  </form>
+  <div class="tablewrap"><table>
+  <thead><tr><th>Mã</th><th>Tên</th><th class="r">Tuổi</th><th>Mức</th><th class="r">Nguy cơ tim mạch</th><th>Thần kinh tự chủ</th><th>Lý do chính</th><th>Đo lúc</th><th>Liên hệ</th></tr></thead>
+  <tbody>
+  {% for r in rows %}<tr>
+    <td style="white-space:nowrap"><a href="{{ url_for('main.user_dashboard', user_id=r.user_id) }}"><strong>{{ r.code }}</strong></a>{% if r.is_synthetic %} <span class="badge grey" title="Dữ liệu tạo sẵn">MP</span>{% endif %}</td>
+    <td>{{ r.full_name or '—' }}</td>
+    <td class="r">{{ (r.measured_at[:4]|int - r.birth_year) if r.birth_year else '—' }}</td>
+    <td><span class="badge {{ level_class(r.level) }}">{{ r.level }}</span>{% if r.af_flag %} <span class="badge red">nghi rung nhĩ</span>{% endif %}</td>
+    <td class="r">{{ r.p_cvd|pct }}</td>
+    <td>{{ AUTO[r.auto_class] if r.auto_class is not none else '—' }}</td>
+    <td class="small">{{ r.result.notes[0] if r.result.notes else '—' }}{% if r.result.notes|length > 1 %} <span class="muted">(+{{ r.result.notes|length - 1 }})</span>{% endif %}</td>
+    <td class="small">{{ r.measured_at|dt('%d/%m/%Y') }}</td>
+    <td class="small">{{ r.phone or '—' }}</td>
+  </tr>{% else %}<tr><td colspan="9" class="muted">Không có kết quả phù hợp.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='notify.js') }}"></script>{% endblock %}

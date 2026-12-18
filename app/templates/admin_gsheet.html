@@ -1,0 +1,84 @@
+{% extends 'base.html' %}{% from '_macros.html' import sync_line %}
+{% block title %}Google Sheet{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Nguồn dữ liệu: Google Sheet</h1><p class="muted">Sóng PPG thô 10 Hz (4.200 mẫu/phiên 7 phút) của từng phiên đo 3 pha được đọc từ sheet, phân tích trên máy chủ rồi lưu vào hồ sơ người bệnh.</p></div>
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="sync"><button class="btn">Đồng bộ ngay</button></form></div>
+<p class="note"><a href="{{ url_for('admin.demo_sqi') }}">Kiểm tra SQI</a> · Mốc kỹ thuật 0,70. AI dùng mốc toàn phiên 0,90 và các kiểm tra bổ sung.</p>
+<div class="stack">
+<div class="grid g2">
+<section class="card">
+  <h2>Đồng bộ tự động</h2>
+  <p>{{ sync_line(sync) }}</p>
+  {% if sync %}<p class="muted small">Cách đọc: {{ {'gviz': 'truy vấn tóm tắt (nhẹ)', 'export': 'tải cả tab', 'frame': 'bảng dựng sẵn'}.get(sync.source, '—') }} · lượt gần nhất {{ sync.seconds|num(1) }} s · {{ sync.n_imported }} phiên mới.{% if sync.note %} {{ sync.note }}{% endif %}</p>{% endif %}
+  {% if not running %}<div class="note">Tiến trình này chạy với <code>AUTO_SYNC_SECONDS=0</code> nên không tự đồng bộ. Hãy chạy máy chủ web bình thường hoặc <code>python scripts/sync_gsheet.py --loop</code>.</div>{% endif %}
+  {% if g.user.role == 'admin' %}
+  <form method="post" class="actions" style="margin-top:.6rem">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="auto">
+    <label style="font-weight:400"><input type="checkbox" name="enabled" value="1" {{ 'checked' if enabled }}> Bật đồng bộ tự động</label>
+    <label for="seconds" class="sr">Chu kỳ (giây)</label>mỗi <input type="number" id="seconds" name="seconds" value="{{ interval }}" min="10" max="3600" style="width:90px"> giây
+    <button class="btn ghost sm">Lưu</button>
+  </form>{% else %}<p class="muted small">Đồng bộ tự động: {{ 'bật, mỗi ' ~ interval ~ ' giây' if enabled else 'tắt' }}.</p>{% endif %}
+</section>
+<section class="card">
+  <h2>Đường dẫn sheet</h2>
+  <form method="post" class="actions">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="save_url">
+    <label for="url" class="sr">Đường dẫn Google Sheet</label>
+    <input type="text" id="url" name="url" value="{{ url }}" style="flex:1;min-width:240px" {{ 'readonly' if g.user.role != 'admin' }}>
+    {% if g.user.role == 'admin' %}<button class="btn ghost sm">Lưu</button>{% endif %}
+    <a class="btn ghost sm" href="{{ url }}" target="_blank" rel="noopener">Mở sheet</a>
+  </form>
+  <details style="margin-top:.7rem"><summary>Yêu cầu định dạng sheet</summary>
+  <ul class="clean" style="margin-top:.4rem">
+    <li>Chọn đúng tab theo <code>gid</code>. Không chia sẻ công khai bảng chứa thông tin sức khỏe hoặc danh tính.</li>
+    <li>Cột: <code>session_id</code>, <code>t_ms</code> (100 ms/mẫu = 10 Hz; tự nhận nếu khác), <code>phase</code> (<code>rest</code> → <code>deep_breathing</code> → <code>standing</code>), <code>amplitude_AU</code>; tùy chọn <code>measured_at</code>.</li>
+    <li>Tên tự động là Người bệnh 01, Người bệnh 02… theo thứ tự tự nhiên của mã trong mỗi lượt đồng bộ.</li>
+    <li>Phiên được phân tích khi pha đứng đủ 60 s, hoặc khi đủ tối thiểu (nghỉ 120 s, thở sâu 45 s, đứng 40 s) và dữ liệu không đổi trong 45 s.</li>
+    <li>Xóa một lần đo → phiên đó không được nhập lại. Muốn phân tích lại, dùng nút “Phân tích lại” ở bảng dưới.</li>
+  </ul></details>
+</section>
+</div>
+<section class="card">
+  <h2>Mã người bệnh</h2>
+  <p>Vào <a href="{{ url_for('main.intake_start') }}">Đo mới</a> để tra cứu người bệnh. Dùng mã lượt DO-… đã cấp trong cột <code>session_id</code>. Phiên cũ vẫn ghép theo mã đầy đủ. Tín hiệu thử chỉ dùng để kiểm tra.</p>
+</section>
+<section class="card">
+  <div class="pagehead" style="margin-bottom:.6rem"><h2 style="margin:0">Các phiên trên sheet</h2><p class="small">Tổng trên tab {{ counts.values()|sum }} lượt · Đã nhập {{ counts.get('imported',0) }}. Lịch sử ngoài tab được giữ riêng.</p>
+  <div class="chips"><a class="{{ 'on' if not state }}" href="{{ url_for('admin.gsheet_page') }}">Danh sách chính ({{ visible }})</a>
+    {% for k, lab in STATE_LABEL.items() if k not in ('simulation','rejected','retake') %}{% if counts.get(k) %}<a class="{{ 'on' if state == k }}" href="{{ url_for('admin.gsheet_page', state=k) }}">{{ lab }} ({{ counts[k] }})</a>{% endif %}{% endfor %}{% if history %}<a class="{{ 'on' if state=='history' }}" href="{{ url_for('admin.gsheet_page',state='history') }}">Lịch sử ngoài tab ({{ history }})</a>{% endif %}</div></div>
+  {% include '_pages.html' %}
+  {% if request.args.get('code') %}<a href="{{ url_for('admin.gsheet_page') }}">Bỏ lọc mã {{ request.args.get('code') }}</a>{% endif %}
+  <p class="small">Ưu tiên thời điểm đo, nếu thiếu thì dòng ghi sau xếp trước. Trạng thái theo nhịp tim lúc nghỉ · Khoảng tham chiếu người lớn {{ hr_spec.norm_lo|num(0) }}–{{ hr_spec.norm_hi|num(0) }} lần/phút. Ô trống khi chưa đủ căn cứ.</p>
+  <div class="tablewrap"><table>
+  <thead><tr><th>Phiên</th><th>Người bệnh</th><th class="r">Số mẫu</th><th class="r">Nghỉ / thở / đứng (s)</th><th>Trạng thái</th><th>Chi tiết</th><th>Cập nhật</th><th></th></tr></thead>
+  <tbody>{% for s in rows %}{% set ph = (s.phases|fromjson) if s.phases else {} %}<tr>
+    <td><strong>{{ s.display_code }}</strong>{% if not s.demo_source and s.session_id!=s.display_code %}<br><small>{{ s.session_id }}</small>{% endif %}{% if s.demo_source %}{% set link=s.demo_source|fromjson %}<br><small>Dòng {{ link.start }}–{{ link.end }}</small>{% elif s.line %}<br><small>Dòng {{ s.line }}</small>{% endif %}{% if s.stamp %}<br>{{ s.stamp|dt('%d/%m/%Y %H:%M') }}{% endif %}</td>
+    <td>{% include '_sheet_person.html' %}</td>
+    <td class="r">{{ s.n_rows or '—' }}</td>
+    <td class="r num">{% if ph %}{{ ph.rest|round|int }} / {{ ph.deep|round|int }} / {{ ph.stand|round|int }}{% else %}—{% endif %}</td>
+    <td class="pulse-status">{% if s.rating %}<span class="badge {{ 'green' if s.rating=='Bình thường' else 'amber' }}">{{ s.rating }}</span>{% endif %}</td>
+    <td class="small">
+      {% if s.state=='simulation' %}<small>Tín hiệu thử</small> · {% endif %}
+      {% if s.rating %}Nhịp nghỉ <b>{{ s.hr|num(2) }} lần/phút</b>
+        {% if s.rating!='Bình thường' %}<p><span class="badge amber">Đề xuất</span>
+        {% if s.state=='simulation' %}Đối chiếu khoảng nhịp với sóng mẫu ở pha nghỉ.
+        {% else %}Đo lại khi nghỉ yên. Nếu nhịp vẫn {{ s.rating|lower }} hơn khoảng tham chiếu, trao đổi với nhân viên y tế.{% endif %}</p>{% endif %}
+      {% else %}Chưa xếp loại nhịp nghỉ.{% endif %}
+      <details><summary>{% if s.state!='simulation' %}{{ STATE_LABEL[s.state] }} · {% endif %}Chi tiết kỹ thuật</summary>
+      {% if s.sqi_report and s.state in ('simulation','imported','rejected','retake') %}{% set tech=s.sqi_report|fromjson %}{% include '_tech.html' %}{% endif %}
+      {% if s.data_changed %}Dữ liệu đã thay đổi, cần kiểm tra lại.{% endif %}
+      {% set parts = (s.detail or '').split('\n', 1) %}{{ parts[0] }}
+    {% if parts|length > 1 %}<details><summary>Chất lượng từng pha</summary>
+    {% for line in parts[1].split('\n') %}<p>{{ line }}</p>{% endfor %}
+    <small>Đánh giá kỹ thuật riêng từng pha. SQI pha không thay thế kiểm tra toàn phiên.</small></details>{% endif %}</details></td>
+    <td class="small">{{ s.updated_at|dt('%d/%m %H:%M:%S') }}</td>
+    <td class="actions small">
+      {% if s.on_sheet and s.state in ('simulation','imported','rejected','retake') %}<form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="review_phases"><input type="hidden" name="session_id" value="{{ s.session_id }}"><button class="btn ghost sm">Xem 3 pha</button></form>{% endif %}
+      {% if s.measurement_id %}<a href="{{ url_for('main.measurement', mid=s.measurement_id) }}">Kết quả</a>{% endif %}
+      {% if s.on_sheet and s.state in ('imported', 'rejected', 'retake', 'error', 'ignored', 'abandoned') %}<form method="post" onsubmit="return confirm('Phân tích lại phiên {{ s.session_id }}? Lần đo cũ (nếu có) sẽ bị thay thế.')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="reprocess"><input type="hidden" name="session_id" value="{{ s.session_id }}"><button class="btn ghost sm">Phân tích lại</button></form>{% endif %}</td>
+  </tr>{% else %}<tr><td colspan="8" class="muted">Chưa có phiên nào.</td></tr>{% endfor %}</tbody></table></div>
+  {% if not state and counts.get('rejected') %}<p class="muted small" style="margin-top:.6rem">{{ counts.rejected }} phiên <b>chưa đạt kiểm tra toàn phiên</b> (đã giữ hồ sơ, không lưu kết quả AI hay tạo thông báo) – <a href="{{ url_for('admin.gsheet_page', state='rejected') }}">xem danh sách</a>. Phiên thay đổi biên độ sẽ được kiểm tra lại khi đồng bộ.</p>{% endif %}
+</section>
+</div>
+{% endblock %}

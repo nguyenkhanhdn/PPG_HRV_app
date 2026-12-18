@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Mô hình AI{% endblock %}
+{% block content %}
+{% set m = metrics %}
+<div class="pagehead"><div><h1>Mô hình AI</h1><p class="muted">Đã nạp mô hình · scikit-learn {{ sk_version }} · Nguồn dữ liệu huấn luyện: {{ origin }} · {{ m.n_used }} phiên dùng được / {{ m.n_total }} ({{ m.n_retake }} phiên bị loại vì chất lượng tín hiệu)</p></div></div>
+<div class="note" style="margin-bottom:1rem">Các số liệu dưới đây là kết quả kiểm định chéo 5 phần trên <strong>dữ liệu tạo sẵn</strong>. Chúng không chứng minh độ chính xác lâm sàng; cần huấn luyện lại và đánh giá trên dữ liệu đo thật trước khi dùng cho người bệnh.</div>
+<div class="grid g2">
+<section class="card">
+  <h2>Mô hình A – chức năng thần kinh tự chủ ({{ (m.A_algorithm or 'rừng ngẫu nhiên')|lower }})</h2>
+  <div class="tablewrap"><table>
+  <thead><tr><th>Phương pháp</th><th class="r">Độ chính xác</th><th class="r">F1 macro</th><th class="r">Độ nhạy*</th><th class="r">Độ đặc hiệu*</th></tr></thead><tbody>
+  {% for name, k in (('AI đầy đủ – 19 đặc trưng', 'A'), ('AI rút gọn – tuổi + HRV + nghiệm pháp', 'A_lite'), ('Tiêu chí Ewing ngưỡng cố định', 'ewing_fixed')) %}
+  <tr><td>{{ name }}</td><td class="r">{{ (m[k].accuracy * 100)|num(1) }}%</td><td class="r">{{ m[k].f1_macro|num(3) }}</td><td class="r">{{ (m[k].sens * 100)|num(1) }}%</td><td class="r">{{ (m[k].spec * 100)|num(1) }}%</td></tr>{% endfor %}
+  </tbody></table></div>
+  <p class="muted small">* “Có rối loạn (sớm hoặc rõ)” so với “bình thường”. Phân bố lớp: {{ m.class_counts_A|join(' / ') }}.
+  {% if m.A_candidates %}Thuật toán được chọn theo F1 (kiểm định chéo / bộ kiểm tra độc lập): {% for k, v in m.A_candidates.items() %}{{ {'rf': 'rừng ngẫu nhiên', 'hgb': 'gradient boosting'}[k] }} {{ v.f1_macro|num(3) }}{% if v.f1_holdout is not none %} / {{ v.f1_holdout|num(3) }}{% endif %}{{ ', ' if not loop.last }}{% endfor %}.{% endif %}
+  {% if m.holdout %}<br><strong>Bộ kiểm tra độc lập</strong> ({{ m.holdout.n }} phiên sinh riêng, không dùng để huấn luyện): độ chính xác {{ (m.holdout.A_accuracy * 100)|num(1) }}%, F1 {{ m.holdout.A_f1_macro|num(3) }}, độ nhạy {{ (m.holdout.A_sens * 100)|num(1) }}%, độ đặc hiệu {{ (m.holdout.A_spec * 100)|num(1) }}%; mô hình B AUC {{ m.holdout.B_auc|num(3) }}.{% endif %}</p>
+  <h3 style="margin-top:1rem">Ma trận nhầm lẫn (hàng: thực tế, cột: AI dự đoán)</h3>
+  <table><thead><tr><th></th>{% for a in AUTO %}<th class="r">{{ a }}</th>{% endfor %}</tr></thead><tbody>
+  {% for row in m.A.confusion %}<tr><td>{{ AUTO[loop.index0] }}</td>{% for v in row %}<td class="r">{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+</section>
+<section class="card">
+  <h2>Mô hình B – nguy cơ biến chứng tim mạch (hồi quy logistic)</h2>
+  <div class="tablewrap"><table>
+  <thead><tr><th>Bộ đặc trưng</th><th class="r">AUC</th><th class="r">Độ nhạy</th><th class="r">Độ đặc hiệu</th></tr></thead><tbody>
+  <tr><td>Đầy đủ – 23 đặc trưng</td><td class="r">{{ m.B.auc|num(3) }}</td><td class="r">{{ (m.B.sens * 100)|num(1) }}%</td><td class="r">{{ (m.B.spec * 100)|num(1) }}%</td></tr>
+  <tr><td>Chỉ yếu tố nguy cơ truyền thống</td><td class="r">{{ m.B_clinical_only.auc|num(3) }}</td><td class="r">{{ (m.B_clinical_only.sens * 100)|num(1) }}%</td><td class="r">{{ (m.B_clinical_only.spec * 100)|num(1) }}%</td></tr>
+  </tbody></table></div>
+  <p class="muted small">Tỉ lệ nhãn “nguy cơ cao” trong quần thể tạo sẵn: {{ (m.prevalence_B * 100)|num(1) }}%. Nhãn là điểm nguy cơ tổng hợp giả định, chưa phải biến cố thật.</p>
+  <h3 style="margin-top:1rem">Hệ số chuẩn hóa (ảnh hưởng tới nguy cơ)</h3>
+  {% set mx = coef[0][1]|abs %}
+  <div class="contrib">{% for k, v in coef[:12] %}<span>{{ labels.get(k, k) }}</span>
+    <span class="track"><b class="{{ 'up' if v > 0 else 'down' }}" style="width:{{ (v|abs / mx * 48)|round(1) }}%"></b></span><span class="num muted">{{ '+' if v > 0 }}{{ v|num(2) }}</span>{% endfor %}</div>
+</section>
+</div>
+{% if m.by_age %}
+<section class="card" style="margin-top:1rem">
+  <h2>Kết quả theo 3 nhóm tuổi</h2>
+  <div class="tablewrap"><table>
+  <thead><tr><th>Nhóm tuổi</th><th class="r">Số phiên</th><th class="r">A – độ chính xác</th><th class="r">A – F1 macro</th><th class="r">A – độ nhạy*</th><th class="r">A – độ đặc hiệu*</th><th class="r">B – AUC</th></tr></thead><tbody>
+  {% for name, r in m.by_age.items() %}<tr><td>{{ {'18–44': 'Thanh niên', '45–64': 'Trung niên', '≥ 65': 'Cao tuổi'}[name] }} {{ name }}</td><td class="r">{{ r.n }}</td>
+    <td class="r">{{ (r.A_accuracy * 100)|num(1) }}%</td><td class="r">{{ r.A_f1_macro|num(3) }}</td><td class="r">{{ (r.A_sens * 100)|num(1) }}%</td><td class="r">{{ (r.A_spec * 100)|num(1) }}%</td><td class="r">{{ r.B_auc|num(3) if r.B_auc is not none else '—' }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% if m.device_glitch %}{% set dg = m.device_glitch %}<p class="small" style="margin-top:.6rem"><strong>Chịu lỗi thiết bị:</strong> {{ dg.n_sessions }} phiên tạo sẵn có gai / bão hòa / giá trị bị làm tròn như dữ liệu thật; bộ sửa lỗi cứu được {{ dg.n_rescued }} phiên (số còn lại bị loại). Sai số RMSSD trung vị: {{ dg.rmssd_abs_err_median|num(1) }} ms ở phiên đã sửa, {{ dg.rmssd_abs_err_median_clean|num(1) }} ms ở phiên sạch.</p>{% endif %}
+</section>{% endif %}
+{% if m.sample_xlsx %}{% set s = m.sample_xlsx %}
+<section class="card" style="margin-top:1rem">
+  <h2>Đối chiếu với bộ dữ liệu mẫu nghiệm pháp ba pha (60 người giả lập × 2 lần đo)</h2>
+  <p>Đặc trưng được tính lại từ bảng nhịp bằng chính chuỗi xử lý của hệ thống; {{ s.n_low_sqi }}/{{ s.n_sessions }} phiên bị yêu cầu đo lại (SQI &lt; 0,90), {{ s.n_eval }} phiên được đánh giá bằng mô hình A rút gọn.</p>
+  <div class="grid g2">
+  <table><thead><tr><th>Nhãn tạo sẵn ↓ / AI →</th>{% for a in AUTO %}<th class="r">{{ a }}</th>{% endfor %}</tr></thead><tbody>
+  {% for row in s.confusion %}<tr><td>{{ ['0 – bảo tồn', '1 – giảm vừa', '2 – giảm nhiều'][loop.index0] }}</td>{% for v in row %}<td class="r">{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+  <div><p>Độ chính xác {{ (s.accuracy * 100)|num(1) }}%, độ đặc hiệu {{ (s.spec * 100)|num(1) }}%, độ nhạy {{ (s.sens * 100)|num(1) }}%.</p>
+  <p class="muted small">Lớp “bảo tồn” và phần lớn lớp “giảm nhiều” được nhận đúng; lớp “giảm vừa” của bộ mẫu hầu hết bị xếp “bình thường”. Nhãn của bộ mẫu được sinh bởi một bộ tạo sẵn khác với bộ dùng để huấn luyện và không phải nhãn bệnh, nên sai khác này phản ánh khác biệt định nghĩa lớp giữa hai bộ tạo sẵn – thêm một lý do cần dữ liệu thật để hiệu chỉnh.</p></div></div>
+</section>{% endif %}
+<section class="card" style="margin-top:1rem">
+  <h2>Luật mức khuyến nghị</h2>
+  <ul class="clean"><li class="s2"><strong>CẦN KHÁM</strong> – nguy cơ tim mạch ≥ 50%, hoặc rối loạn thần kinh tự chủ rõ, hoặc nghi rung nhĩ.</li>
+  <li class="s1"><strong>THEO DÕI</strong> – nguy cơ 30–50%, hoặc rối loạn sớm.</li><li><strong>BÌNH THƯỜNG</strong> – các trường hợp còn lại.</li>
+  <li class="s0">Phiên đo có SQI &lt; 0,90, mất tín hiệu trên 20%, hoặc quá nhiều mẫu lỗi thiết bị không được dùng để dự đoán. Hồ sơ người bệnh từ Google Sheet vẫn được giữ.</li></ul>
+  <p class="muted small" style="margin-top:.6rem">Sinh lại dữ liệu mẫu: <code>python -m ml.build_cohort_parallel 3000 0.25</code>; huấn luyện lại: <code>python -m ml.train_models</code> rồi khởi động lại máy chủ.</p>
+</section>
+{% endblock %}

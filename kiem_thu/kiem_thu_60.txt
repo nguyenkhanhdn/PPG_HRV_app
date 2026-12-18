@@ -1,0 +1,76 @@
+test_add_age_reevaluates_measurements_and_notifications (test_age.AgeFlowTest.test_add_age_reevaluates_measurements_and_notifications) ... ok
+test_profile_form_accepts_age (test_age.AgeFlowTest.test_profile_form_accepts_age) ... ok
+test_reference_page_shows_age_table (test_age.AgeFlowTest.test_reference_page_shows_age_table) ... ok
+test_admin_override_applies_to_all_ages (test_age.AgeThresholdTest.test_admin_override_applies_to_all_ages) ... ok
+test_age_cuts (test_age.AgeThresholdTest.test_age_cuts) ... ok
+test_birth_year_from_age (test_age.AgeThresholdTest.test_birth_year_from_age) ... ok
+test_same_value_different_conclusion_by_age (test_age.AgeThresholdTest.test_same_value_different_conclusion_by_age) ... ok
+test_100hz_still_supported (test_app.AppTest.test_100hz_still_supported) ... ok
+test_10hz_matches_true_hrv (test_app.AppTest.test_10hz_matches_true_hrv)
+4.200 mẫu/phiên (10 Hz): HRV so với nhịp tim thật đạt tiêu chí của đề tài (lệch ≤ 5 ms, r ≥ 0,95). ... ok
+test_admin_cannot_remove_last_admin (test_app.AppTest.test_admin_cannot_remove_last_admin) ... ok
+test_af_flag_forces_referral (test_app.AppTest.test_af_flag_forces_referral) ... ok
+test_csrf_rejected (test_app.AppTest.test_csrf_rejected) ... ok
+test_device_api (test_app.AppTest.test_device_api) ... ok
+test_duplicate_username_rejected (test_app.AppTest.test_duplicate_username_rejected) ... ok
+test_lockout_after_repeated_failures (test_app.AppTest.test_lockout_after_repeated_failures) ... ok
+test_login_required_and_forced_password_change (test_app.AppTest.test_login_required_and_forced_password_change) ... ok
+test_low_sqi_is_not_stored (test_app.AppTest.test_low_sqi_is_not_stored) ... ok
+test_manual_measurement_levels (test_app.AppTest.test_manual_measurement_levels) ... ok
+test_missing_profile_uses_lite_model_and_warns (test_app.AppTest.test_missing_profile_uses_lite_model_and_warns) ... ok
+test_noisy_beats_are_rejected (test_app.AppTest.test_noisy_beats_are_rejected) ... ok
+test_out_of_distribution_value_is_clipped (test_app.AppTest.test_out_of_distribution_value_is_clipped) ... ok
+test_out_of_range_and_empty_rejected (test_app.AppTest.test_out_of_range_and_empty_rejected) ... ok
+test_pages_render (test_app.AppTest.test_pages_render) ... ok
+test_phase_markers_drive_the_analysis (test_app.AppTest.test_phase_markers_drive_the_analysis)
+Mốc chuyển pha lấy từ cột phase: pha nghỉ 240 s (không phải 300 s) vẫn tính đúng E–I và 30:15. ... ok
+test_profile_update_reanalyzes (test_app.AppTest.test_profile_update_reanalyzes) ... ok
+test_raw_sensor_signal_matches_clean_processing (test_app.AppTest.test_raw_sensor_signal_matches_clean_processing)
+Sóng thô kiểu cảm biến (số nguyên, có nền, NGƯỢC chiều, rớt mẫu về 0) phải cho đặc trưng như sóng sạch. ... ok
+test_roles (test_app.AppTest.test_roles) ... ok
+test_sheet_url (test_app.AppTest.test_sheet_url) ... ok
+test_trend_forecast (test_app.AppTest.test_trend_forecast) ... ok
+test_upload_sample_xlsx_session (test_app.AppTest.test_upload_sample_xlsx_session) ... ok
+test_local_assistant_answers_from_results (test_chat.ChatTest.test_local_assistant_answers_from_results) ... ok
+test_no_measurement_and_fold (test_chat.ChatTest.test_no_measurement_and_fold) ... ok
+test_patient_only_sees_own_chat (test_chat.ChatTest.test_patient_only_sees_own_chat) ... ok
+test_baseline (test_phases.Phases.test_baseline) ... ok
+test_gain (test_phases.Phases.test_gain) ... ok
+test_missing (test_phases.Phases.test_missing) ... ok
+test_partial (test_phases.Phases.test_partial) ... ok
+test_clean_signal_unchanged_and_spiky_signal_rescued (test_quality.GlitchRepairTest.test_clean_signal_unchanged_and_spiky_signal_rescued) ... ok
+test_saturation_and_masked_values_become_missing (test_quality.GlitchRepairTest.test_saturation_and_masked_values_become_missing) ... ok
+test_purge_removes_retake_measurements_and_empty_patients (test_quality.PurgeTest.test_purge_removes_retake_measurements_and_empty_patients) ... ok
+test_random_password_and_new_account (test_reset_admin.ResetAdminTest.test_random_password_and_new_account) ... ok
+test_reset_locked_demoted_admin (test_reset_admin.ResetAdminTest.test_reset_locked_demoted_admin) ... [2026-12-14 10:48:01,740] WARNING in __init__: Không có tài khoản quản trị nào. Chạy: python scripts/reset_admin.py
+ok
+test_fallback_to_full_export (test_sync.GvizTest.test_fallback_to_full_export) ... ok
+test_number_parsing (test_sync.GvizTest.test_number_parsing) ... ok
+test_summary_and_session_queries (test_sync.GvizTest.test_summary_and_session_queries) ... ok
+test_evaluate_groups (test_sync.ReferenceTest.test_evaluate_groups) ... ok
+test_reference_page_is_public_and_admin_can_edit (test_sync.ReferenceTest.test_reference_page_is_public_and_admin_can_edit) ... ok
+test_status_rules (test_sync.ReferenceTest.test_status_rules) ... ok
+test_real_sheet_layout_gives_patients_1_to_4 (test_sync.SessionModeTest.test_real_sheet_layout_gives_patients_1_to_4) ... ok
+test_auto_patient_login_needs_password_from_admin (test_sync.SyncTest.test_auto_patient_login_needs_password_from_admin) ... ok
+test_code_belonging_to_staff_is_not_hijacked (test_sync.SyncTest.test_code_belonging_to_staff_is_not_hijacked) ... ok
+test_four_sessions_give_patients_1_to_4 (test_sync.SyncTest.test_four_sessions_give_patients_1_to_4)
+Sheet có 4 mã người bệnh / 4 phiên → Người bệnh 01, 2, 3, 4 theo thứ tự session_id, kể cả khi đã nạp dữ liệu ... ok
+test_full_flow (test_sync.SyncTest.test_full_flow) ... ok
+test_lease_prevents_parallel_runs (test_sync.SyncTest.test_lease_prevents_parallel_runs) ... ok
+test_max_imports_per_run (test_sync.SyncTest.test_max_imports_per_run) ... ok
+test_newest_results_on_top (test_sync.SyncTest.test_newest_results_on_top) ... ok
+test_patient_numbers_are_never_reused (test_sync.SyncTest.test_patient_numbers_are_never_reused) ... ok
+test_renumber_old_database (test_sync.SyncTest.test_renumber_old_database)
+CSDL của phiên bản trước: dữ liệu mẫu chiếm số 1–63, người bệnh từ sheet là 64, 65 → đánh số lại 1, 2. ... ok
+test_session_completion_rules (test_sync.SyncTest.test_session_completion_rules)
+Đủ 60 s pha đứng → nhập ngay. Pha đứng 45 s → chờ dữ liệu đứng yên 45 s. Bỏ dở → sau 10 phút. ... ok
+test_sheet_error_reported_on_home (test_sync.SyncTest.test_sheet_error_reported_on_home) ... ok
+
+----------------------------------------------------------------------
+Ran 60 tests in 60.869s
+
+OK
+SQI đổi biên độ 0.7085123754121383 
+Nghỉ · Đạt SQI pha · SQI 0,999 · khớp 0,999 · biên độ trong khoảng 100,0% · nhịp giữ 100,0% · mất mẫu 0,0%
+Thở sâu · Đạt SQI pha · SQI 1,000 · khớp 1,000 · biên độ trong khoảng 100,0% · nhịp giữ 100,0% · mất mẫu 0,0%
+Đứng · Đạt SQI pha · SQI 0,999 · khớp 0,999 · biên độ trong khoảng 100,0% · nhịp giữ 100,0% · mất mẫu 0,0%

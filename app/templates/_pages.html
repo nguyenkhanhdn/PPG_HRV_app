@@ -1,0 +1,9 @@
+<form method="get" class="actions" style="margin:.8rem 0;flex-wrap:wrap">
+{% for k,v in pg.params.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+<label>Sắp xếp <select name="sort" style="width:auto">{% for k,v in pg.options.items() %}<option value="{{ k }}" {% if k==pg.sort %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+<label>Số dòng <select name="size" style="width:auto">{% for n in [10,25,50,100] %}<option {% if n==pg.size %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+<button class="btn ghost sm">Áp dụng</button>
+<span>{{ pg.n }} dòng · Trang {{ pg.page }}/{{ pg.pages }}</span>
+{% if pg.page>1 %}<button class="btn ghost sm" name="page" value="{{ pg.page-1 }}">← Trước</button>{% endif %}
+{% if pg.page<pg.pages %}<button class="btn ghost sm" name="page" value="{{ pg.page+1 }}">Sau →</button>{% endif %}
+</form>

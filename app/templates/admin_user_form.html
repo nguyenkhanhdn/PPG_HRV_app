@@ -1,0 +1,38 @@
+{% extends 'base.html' %}{% from '_macros.html' import profile_fields %}
+{% block title %}{{ 'Tạo tài khoản' if creating else 'Sửa ' ~ u.username }}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>{{ 'Tạo tài khoản' if creating else 'Tài khoản ' ~ u.username }}</h1>
+  {% if not creating %}<p class="muted">Mã {{ u.code }}{% if u.patient_no %} · người bệnh số {{ u.patient_no }}{% endif %} · tạo ngày {{ u.created_at|dt('%d/%m/%Y') }}{% if u.origin == 'gsheet' %} (tự tạo từ Google Sheet){% endif %} · {{ n_meas }} lần đo{% if not u.can_login %} · <strong>chưa cấp mật khẩu đăng nhập</strong>{% endif %}</p>{% endif %}</div>
+  <a href="{{ url_for('admin.users') }}">← Danh sách người dùng</a></div>
+<div class="stack">
+<section class="card"><form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="save">
+  <div class="fields" style="margin-bottom:1rem">
+    {% if creating %}
+    <div><label for="username">Tên đăng nhập</label><input type="text" id="username" name="username" value="{{ u.username or '' }}" required pattern="[A-Za-z0-9_.\-]{3,40}" autocomplete="off"></div>
+    <div><label for="password">Mật khẩu tạm <span class="u">(≥ 8 ký tự)</span></label><input type="text" id="password" name="password" value="{{ u.password or suggested }}" required minlength="8" autocomplete="off"></div>
+    {% endif %}
+    <div><label for="code">Mã <span class="u">(người bệnh: khớp session_id trên sheet, ví dụ P008-1)</span></label><input type="text" id="code" name="code" list="free-codes" value="{{ u.code or request.args.get('code', '') }}" pattern="[A-Za-z0-9_.\-]{1,60}" placeholder="{{ 'bỏ trống = tự cấp BN-xxxx' if creating }}" {{ 'required' if not creating }} autocomplete="off"></div>
+    {% if available %}<div><datalist id="free-codes">{% for c in available %}<option value="{{ c }}"></option>{% endfor %}</datalist>
+    <details><summary>Mã Sheet chưa gắn tài khoản ({{ available|length }})</summary>{{ available|join(', ') }}<p>Đối chiếu danh tính trước khi đổi mã. Hồ sơ và lịch sử đã lưu vẫn thuộc tài khoản này.</p></details></div>{% endif %}
+    <div><label for="role">Vai trò</label><select id="role" name="role">{% for k, v in ROLES.items() %}<option value="{{ k }}" {{ 'selected' if (u.role or 'user') == k }}>{{ v }}</option>{% endfor %}</select></div>
+    {% if not creating %}<div><label for="is_active">Trạng thái</label><select id="is_active" name="is_active"><option value="1" {{ 'selected' if u.is_active }}>Hoạt động</option><option value="0" {{ 'selected' if not u.is_active }}>Khóa</option></select></div>{% endif %}
+  </div>
+  {{ profile_fields(u) }}
+  <div class="actions" style="margin-top:1rem"><button class="btn">{{ 'Tạo tài khoản' if creating else 'Lưu thay đổi' }}</button>
+  {% if not creating %}<a class="btn ghost" href="{{ url_for('main.user_dashboard', user_id=u.id) }}">Xem kết quả đo</a>{% endif %}</div>
+</form></section>
+{% if not creating %}
+<div class="grid g2">
+<section class="card"><h2>{{ 'Đặt lại mật khẩu' if u.can_login else 'Cấp mật khẩu đăng nhập' }}</h2><form method="post" class="actions">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="reset_password">
+  <label for="new_password" style="position:absolute;left:-9999px">Mật khẩu tạm mới</label>
+  <input type="text" id="new_password" name="new_password" value="{{ suggested }}" minlength="8" required style="max-width:220px" autocomplete="off">
+  <button class="btn ghost">Đặt lại</button></form>
+  <p class="muted small" style="margin-top:.5rem">Người dùng sẽ phải đổi mật khẩu ở lần đăng nhập kế tiếp.</p></section>
+<section class="card"><h2>Xóa tài khoản</h2><p class="muted small">Xóa vĩnh viễn tài khoản và toàn bộ {{ n_meas }} lần đo. Không thể hoàn tác.</p>
+  <form method="post" onsubmit="return confirm('Xóa vĩnh viễn tài khoản {{ u.username }} và {{ n_meas }} lần đo?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete"><button class="btn danger">Xóa tài khoản</button></form></section>
+</div>
+{% endif %}
+</div>
+{% endblock %}

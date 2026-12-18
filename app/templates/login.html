@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% block title %}Đăng nhập{% endblock %}
+{% block content %}
+<div class="auth"><div class="card"><form method="post" class="stack">
+  <h1>Đăng nhập</h1>
+  <p class="muted">Hệ thống tầm soát nguy cơ tim mạch và rối loạn thần kinh tự chủ qua PPG/HRV.</p>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div><label for="username">Tên đăng nhập</label><input type="text" id="username" name="username" required autofocus autocomplete="username"></div>
+  <div><label for="password">Mật khẩu</label><input type="password" id="password" name="password" required autocomplete="current-password"></div>
+  <button class="btn" style="width:100%">Đăng nhập</button>
+  <p class="muted small">Chưa có tài khoản? Liên hệ quản trị viên hoặc trạm y tế để được cấp.</p>
+  <p class="small"><a href="{{ url_for('info.reference_page') }}">Xem bảng chỉ số tham chiếu →</a></p>
+</form></div></div>
+{% endblock %}

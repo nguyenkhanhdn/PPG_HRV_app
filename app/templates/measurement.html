@@ -1,0 +1,52 @@
+{% extends 'base.html' %}{% from '_macros.html' import user_tabs, result_block, result_table, age_line %}
+{% block title %}Lần đo {{ m.measured_at|dt }} · {{ u.code }}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Chi tiết kết quả đo · {{ m.measured_at|dt }}</h1>
+  <p class="muted">{{ u.full_name or u.code }} · nguồn: {{ {'gsheet': 'Google Sheet', 'device': 'API', 'manual': 'nhập tay', 'upload': 'tệp', 'seed': 'dữ liệu mẫu'}.get(m.source, m.source) }}
+  {% if m.session_id %} · phiên {{ m.session_id }}{% endif %}
+  {% if m.result.clinical and m.result.clinical.age is not none %} · {{ m.result.clinical.age|int }} tuổi khi đo{% endif %}</p></div>
+  <div class="actions"><button class="btn ghost" onclick="window.print()">In kết quả</button>
+  {% if m.user_id == g.user.id or g.user.role == 'admin' %}<form method="post" action="{{ url_for('main.measurement_delete', mid=m.id) }}" onsubmit="return confirm('Xóa lần đo này?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn danger">Xóa</button></form>{% endif %}</div></div>
+{{ user_tabs(u, 'history', viewing_other) }}
+<div class="stack">
+<p class="muted small">Mốc kỹ thuật SQI là 0,70. Phân tích AI kiểm tra SQI toàn phiên từ 0,90 khi có điểm và các điều kiện đầu vào khác.</p>
+{% if m.status != 'ok' %}
+  <div class="card level grey"><h3>Kết quả</h3><div class="big">CẦN ĐO LẠI</div><p style="margin-top:.5rem">{{ m.result.error }}</p>
+  <p class="muted small">Phiên đo không đạt chất lượng nên hệ thống không chạy mô hình AI, tránh đưa ra nhận định sai.</p></div>
+{% else %}<div>{{ result_block(m) }}</div>{% endif %}
+
+{% if m.result.signal %}{% set sg = m.result.signal %}
+<section class="card">
+  <h2>Quy trình đo 3 pha</h2>
+  {% if sg.phases %}
+  <div style="overflow:auto"><table><thead><tr><th>Pha</th><th>Khớp dạng sóng</th><th>Biên độ trong khoảng</th><th>Nhịp giữ</th><th>Mất mẫu</th><th>SQI pha</th><th>Đánh giá</th></tr></thead><tbody>
+  {% for key,label in [('rest','Nghỉ'),('deep','Thở sâu'),('stand','Đứng')] %}
+  {% set q = sg.phases[key] %}
+  <tr><td>{{ label }}</td><td>{{ q.match|num(3) }}</td><td>{{ q.amplitude_pct|num(1) }}%</td><td>{{ q.usable_pct|num(1) }}%</td><td>{{ q.missing_pct|num(1) }}%</td><td>{{ q.sqi|num(3) }}</td><td>{{ q.status }}</td></tr>
+  {% endfor %}</tbody></table></div>
+  <p class="muted small">Mỗi pha có mẫu nhịp và trung vị biên độ riêng. Mốc kỹ thuật {{ "0,70" if sg.technical else "0,90 (kết quả cũ)" }}. Quyết định AI vẫn dựa trên kiểm tra toàn phiên.</p>
+  {% endif %}
+  <div class="grid g4">
+    <div><h3>Pha 1 · nghỉ</h3><div class="kpi" style="font-size:1.4rem">{{ sg.rest_s|num(0) }}<small> s / 300</small></div><p class="muted small">HRV, nhịp không đều, hình thái sóng</p></div>
+    <div><h3>Pha 2 · thở sâu</h3><div class="kpi" style="font-size:1.4rem">{{ sg.deep_s|num(0) }}<small> s / 60</small></div><p class="muted small">{{ m.features.get('n_cycles', 0)|int }}/6 chu kỳ hợp lệ → E–I</p></div>
+    <div><h3>Pha 3 · đứng dậy</h3><div class="kpi" style="font-size:1.4rem">{{ sg.stand_s|num(0) }}<small> s / 60</small></div><p class="muted small">Tỉ số 30:15, mức tăng nhịp tim</p></div>
+    <div><h3>Chất lượng tín hiệu</h3><div class="kpi" style="font-size:1.4rem">{{ m.sqi|num(2) }}<small> SQI</small></div>
+      <p class="muted small">{{ m.features.get('n_beats', 0)|int }} nhịp · loại {{ m.features.get('rejected_pct', 0)|num(1) }}% nhịp nhiễu · mất tín hiệu {{ sg.dropout_pct|num(1) }}%</p></div>
+  </div>
+  <p class="muted small" style="margin-top:.6rem">{{ sg.n_samples }} mẫu · {{ (sg.fs or 100)|round|int }} Hz{% if (sg.fs or 100) <= 50 %} (đỉnh nhịp định vị bằng khớp nhịp mẫu){% endif %} · mốc chuyển pha lấy từ {{ sg.phase_source }}{% if sg.inverted %} · sóng ngược chiều, đã đảo dấu{% endif %}.</p>
+</section>{% endif %}
+
+<section class="card">
+  <div class="pagehead" style="margin-bottom:.6rem"><h2 style="margin:0">Kết quả so với chuẩn y khoa</h2>
+    <div class="chips counts"><span class="concl low">{{ ev.counts.low }} thấp</span><span class="concl normal">{{ ev.counts.normal }} bình thường</span><span class="concl high">{{ ev.counts.high }} cao</span></div></div>
+  {{ result_table(ev.rows) }}
+  {% set other = ev['items']|rejectattr('key', 'in', ev.rows|map(attribute='key')|list)|selectattr('value', 'ne', none)|list %}
+  {% if other %}<details open style="margin-top:.6rem"><summary>Chỉ số khác (chưa có ngưỡng chuẩn / chất lượng tín hiệu)</summary>
+    <div class="chips" style="margin-top:.5rem">{% for it in other %}<span class="chip"><b>{{ it.label }}</b> {{ it.value_text }}{% if it.unit and it.value_text not in ('Có', 'Không') %} {{ it.unit }}{% endif %}</span>{% endfor %}
+    {% if m.result.SI_est %}<span class="chip"><b>Chỉ số cứng động mạch SI (ước lượng)</b> {{ m.result.SI_est|num(1) }} m/s</span>{% endif %}</div></details>{% endif %}
+  {{ age_line(ev, u, g.user.role in ('admin', 'staff') or g.user.id == u.id) }}
+  <p class="muted small" style="margin-top:.4rem">Ngưỡng theo <a href="{{ url_for('info.reference_page') }}">bảng chỉ số tham chiếu</a>; <sup>*</sup> ngưỡng của đề tài.</p>
+  <details style="margin-top:.6rem"><summary>Gói đặc trưng gốc (JSON)</summary><pre>{{ m.features|tojson(indent=1) }}</pre></details>
+</section>
+</div>
+{% endblock %}

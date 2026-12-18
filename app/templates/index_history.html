@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Lịch sử chỉ số · {{ code }}{% endblock %}
+{% block content %}
+<a href="{{ url_for('patients.index',q=code) }}">← Danh sách người bệnh</a>
+<h1>Lịch sử chỉ số · {{ code }}</h1>
+<p>{{ u.full_name if u else 'Đối chiếu theo mã' }} · {{ entries|length }} lượt</p>
+{% for test,title in [(false,'Các lần đo'),(true,'Tham chiếu kiểm thử')] %}
+{% set group=entries|selectattr('test','equalto',test)|list %}
+{% if group %}<section class="card"><h2>{{ title }} · {{ group|length }} lượt</h2>
+{% if test %}<p class="note">Các tín hiệu này trùng bộ thử hoặc có mã thử. Chỉ so sánh trong nhóm này, tách khỏi xu hướng sức khỏe.</p>{% endif %}
+<p class="small">Số trong ngoặc là chênh lệch so với lượt hợp lệ liền trước trong cùng nhóm. Phiên có giờ đo được xếp trước, sau đó theo thứ tự dòng trên Sheet. Dấu — là thiếu chỉ số.</p>
+<div class="tablewrap"><table><thead><tr><th>Lượt</th><th>Nhịp nghỉ<br>lần/phút</th><th>SDNN<br>ms</th><th>RMSSD<br>ms</th><th>E–I<br>lần/phút</th><th>30:15</th><th>Kết quả</th></tr></thead>
+<tbody>{% for e in group %}<tr><td>{{ e.stamp|dt if e.stamp else ('Dòng ' ~ e.line if e.line>0 else 'Không có giờ đo') }}<br><small>{{ e.latest.session_id or 'Kết quả #' ~ e.mid }}</small></td>
+{% for key in ['HR','SDNN','RMSSD','EI_diff','r30_15'] %}{% set x=e.numbers.get(key) %}
+<td>{% if x %}{{ x.value|num(2) }} {% if key in e.delta %}<small>({{ '+' if e.delta[key]>0 }}{{ e.delta[key]|num(2) }})</small>{% endif %}<br><span class="badge {{ 'green' if x.status=='normal' else 'amber' }}">{{ x.status_label }}</span>{% else %}—{% endif %}</td>{% endfor %}
+<td><a href="{{ url_for('main.measurement',mid=e.mid) if e.mid and not e.latest.data_changed else url_for('patients.sheet_detail',sid=e.latest.session_id) }}">{{ e.stage }}</a></td></tr>{% endfor %}</tbody></table></div></section>{% endif %}{% endfor %}
+{% if not entries %}<p>Chưa có lượt hoàn tất.</p>{% endif %}
+{% endblock %}

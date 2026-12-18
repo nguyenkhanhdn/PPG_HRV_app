@@ -1,0 +1,32 @@
+{% for n in items %}{% set b = n.body %}{% set c = b.counts %}
+<article class="notif sev{{ n.severity }}{{ ' acked' if n.ack_at }}" data-id="{{ n.id }}">
+  <div class="nhead">
+    <a href="{{ url_for('main.user_dashboard', user_id=n.user_id) }}"><strong>{{ n.full_name or n.code }}</strong></a>
+    <span class="muted small">{{ n.code }}{% if n.session_id %} · phiên {{ n.session_id }}{% endif %} · {{ n.created_at|dt('%d/%m/%Y %H:%M:%S') }}</span>
+    {% if b.age is defined and b.age is not none %}<span class="badge grey" title="Ngưỡng SDNN, RMSSD, E–I, mức tăng nhịp khi đứng theo nhóm tuổi">{{ b.age }} tuổi{% if b.age_group %} · {{ b.age_group }}{% endif %}{% if b.male is defined and b.male is not none %} · {{ 'nam' if b.male == 1 else 'nữ' }}{% endif %}</span>{% elif b.age is defined %}<a class="badge amber" href="{{ url_for('main.user_profile', user_id=n.user_id) }}#age" title="{{ b.age_note }}">Chưa có tuổi – ngưỡng chung</a>{% endif %}
+    {% if b.new_patient %}<span class="badge blue">Người bệnh mới</span>{% endif %}
+    {% if b.af %}<span class="badge red">Nghi rung nhĩ – cần điện tâm đồ</span>{% endif %}
+    <span class="nact">
+      {% if n.measurement_id %}<a href="{{ url_for('main.measurement', mid=n.measurement_id) }}">Chi tiết</a>{% endif %}
+      {% if g.user.role in ('admin', 'staff') and not n.ack_at %}<form method="post" action="{{ url_for('notifications.ack', nid=n.id) }}" data-ack><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ghost sm">Đã xem</button></form>{% endif %}
+      {% if n.ack_at %}<span class="muted small">đã xem bởi {{ n.ack_by }}</span>{% endif %}
+    </span>
+  </div>
+  {% if b.status != 'ok' %}<p class="nline warn-text">Cần đo lại: {{ b.error }}</p>{% endif %}
+  {% if b.rows %}
+  <table class="restable">
+    <thead><tr><th>Chỉ số</th><th class="r">Giá trị đo / Ngưỡng chuẩn</th><th>Kết luận</th></tr></thead>
+    <tbody>{% for r in (b.rows if not compact else b.rows|selectattr('status', 'ne', 'normal')|list) %}<tr class="st-{{ r.status }}">
+      <td>{{ r.label }}{% if r.project %}<sup title="Ngưỡng của đề tài, chưa phải chuẩn y khoa">*</sup>{% endif %}</td>
+      <td class="r num"><b>{{ r.value }}</b> <span class="muted">/ {{ r.standard }}</span>{% if r.unit %} <span class="muted small">{{ r.unit }}</span>{% endif %}{% if r.age_based %}<br><span class="agebasis">{{ r.basis }}</span>{% endif %}</td>
+      <td><span class="concl {{ r.status }}" title="{{ r.text }}">{{ r.status_label }}</span></td>
+    </tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+  <p class="nline small">
+    <span class="concl low">{{ c.low or 0 }} thấp</span><span class="concl normal">{{ c.normal or 0 }} bình thường</span><span class="concl high">{{ c.high or 0 }} cao</span>
+    {% if b.status == 'ok' %}<span class="muted">· AI: <span class="badge {{ level_class(n.level) }}">{{ n.level }}</span> nguy cơ tim mạch {{ (b.p_cvd * 100)|round|int }}%, thần kinh tự chủ {{ (b.auto or '—')|lower }}</span>{% endif %}
+    {% if b.missing_profile %}<span class="warn-text">· hồ sơ thiếu {{ b.missing_profile|length }} mục – <a href="{{ url_for('main.user_profile', user_id=n.user_id) }}">bổ sung</a></span>{% endif %}
+  </p>
+</article>
+{% endfor %}

@@ -1,0 +1,3 @@
+{% if v.stamp %}{{ v.stamp|dt('%d/%m/%Y %H:%M') }}{% elif v.line %}Dòng {{ v.line }}{% else %}{{ v.updated_at|dt('%d/%m %H:%M') }} (đồng bộ){% endif %}
+{% if v.rating %}<br>{{ v.hr|num(2) }} lần/phút · <span class="badge {{ 'green' if v.rating=='Bình thường' else 'amber' }}">{{ v.rating }}</span>{% endif %}
+{% if v.state=='simulation' %}<br><small>Tín hiệu thử</small>{% elif not v.rating %}<br>{{ v.n_rows }} mẫu{% endif %}

@@ -1,0 +1,3 @@
+{% if g.user.role in ('staff','admin') and u.code %}{% set p=sheet_card(u) %}{% if p %}
+<section class="card"><h2>Thông tin đối chiếu từ Sheet</h2>{% include '_sheet_card.html' %}</section>
+{% endif %}{% endif %}

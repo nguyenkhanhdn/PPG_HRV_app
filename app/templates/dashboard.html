@@ -1,0 +1,60 @@
+{% extends 'base.html' %}{% from '_macros.html' import user_tabs, result_block, eval_panel, sync_line %}
+{% block title %}Tổng quan · {{ u.code }}{% endblock %}
+{% block content %}
+{% if g.user.role in ('staff','admin') %}<a class="btn ghost" href="{{ url_for('patients.index_history',code=u.code) }}">Lịch sử chỉ số</a>{% endif %}
+<div class="pagehead">
+  <div><h1>{{ u.full_name or u.code }}</h1><p class="muted">Mã {{ u.code }} · {{ n_total }} kết quả đã lưu ({{ n_ok }} đạt chất lượng)</p></div>
+  <div class="actions"><div class="syncbox" data-watch data-after="{{ last_notif_id }}">{{ sync_line(sync, compact=true) }}<span class="muted small">· tự động cập nhật</span></div>
+    <a class="btn ghost" href="{{ url_for('main.measurement_new', user_id=u.id) }}">Thêm lần đo</a></div>
+</div>
+{{ user_tabs(u, 'dash', viewing_other) }}
+{% if pending_runs %}<section class="card"><h2>Lượt đang chờ dữ liệu</h2>
+{% for run in pending_runs %}<p><a href="{{ url_for('main.run_sheet',sid=run.sid) }}">{{ run.sid }}</a> · {{ run.created_at|dt('%d/%m/%Y %H:%M') }}</p>{% endfor %}</section>{% endif %}
+{% if sheet_visits %}<section class="card"><h2><a href="{{ url_for('admin.gsheet_page',code=u.code) }}">{{ sheet_visits|length }} lượt trên Sheet · {{ u.code }}</a></h2>
+{% for v in sheet_visits[:5] %}<p>{% include '_visit.html' %}</p>{% endfor %}</section>{% endif %}
+{% include '_sheet_panel.html' %}
+{% for w in waiting %}<div class="flash info">Đang đo phiên <strong>{{ w.session_id }}</strong> – {{ w.detail or 'đang ghi dữ liệu' }}. Kết quả sẽ tự hiện khi đủ 3 pha.</div>{% endfor %}
+{% if gaps %}<div class="note" style="margin-bottom:1rem">Hồ sơ lâm sàng còn thiếu: {{ gaps|join(', ') }}. Mô hình AI cần các thông tin này để đánh giá chính xác hơn –
+  <a href="{{ url_for('main.user_profile', user_id=u.id) if viewing_other else url_for('main.profile') }}">cập nhật hồ sơ</a>.</div>{% endif %}
+{% if last_any and last_any.status == 'retake' and (not latest or last_any.measured_at >= latest.measured_at) %}
+<div class="flash warn">Lần đo gần nhất ({{ last_any.measured_at|dt }}) không đạt chất lượng tín hiệu (SQI {{ last_any.sqi|num(2) }}) – cần đo lại. Kết quả bên dưới là của lần đo đạt gần nhất.</div>{% endif %}
+
+{% if not latest %}
+<div class="card empty">
+  <h2>Chưa có lần đo nào đạt chất lượng</h2>
+  <p>Hệ thống tự đọc Google Sheet mỗi 15 giây. Phiên có mã <code>{{ u.code }}-…</code> sẽ được phân tích ngay khi đủ 3 pha.</p>
+</div>
+{% if ev and last_any %}<div style="margin-top:1rem">{{ eval_panel(ev, 'Đánh giá các chỉ số – lần đo ' ~ (last_any.measured_at|dt), u, g.user.role in ('admin', 'staff') or g.user.id == u.id) }}</div>{% endif %}
+{% else %}
+<div class="stack">
+  {% if ev %}{{ eval_panel(ev, 'Đánh giá các chỉ số – lần đo ' ~ (last_any.measured_at|dt) ~ (' (cần đo lại)' if last_any.status != 'ok' else ''), u, g.user.role in ('admin', 'staff') or g.user.id == u.id) }}{% endif %}
+  <div>{{ result_block(latest) }}</div>
+
+  <section class="card">
+    <div class="pagehead" style="margin-bottom:.5rem"><h2 style="margin:0">Xu hướng và dự báo</h2>
+      <span class="muted small">{{ trend.n_ok }} lần đo đạt chất lượng{% if trend.enough %} · ngoại suy {{ trend.horizon }} ngày{% endif %}</span></div>
+    {% if trend.alerts %}<ul class="clean" style="margin-bottom:.8rem">{% for a in trend.alerts %}<li class="s{{ a.sev }}">{{ a.text }}</li>{% endfor %}</ul>
+    {% elif trend.enough %}<p class="muted">Các chỉ số ổn định, chưa thấy xu hướng xấu đi vượt mức dao động giữa các lần đo.</p>
+    {% else %}<p class="muted">Cần ít nhất 3 lần đo đạt chất lượng trải trên 14 ngày để ước lượng xu hướng và dự báo. Hiện chỉ so sánh với lần đo trước.</p>{% endif %}
+    <div class="grid g3">
+      {% for it in trend['items'] %}{% if it.key in ('p_cvd', 'RMSSD', 'EI_diff', 'r30_15', 'HR', 'dT_ms') %}
+      <div class="chartcard">
+        <h3>{{ it.label }}</h3>
+        <span class="now">{{ it.last|num(it.digits) }}</span> <span class="muted small">{{ it.unit }}</span>
+        {% if it.delta is defined %}<span class="delta">· {{ '+' if it.delta > 0 }}{{ it.delta|num([it.digits, 1]|max) }} so với lần trước</span>{% endif %}
+        <div data-chart="{{ it.key }}"></div>
+        {% if it.forecast is defined %}<div class="fc">Dự báo {{ trend.horizon }} ngày: <strong>{{ it.forecast|num(it.digits) }} {{ it.unit }}</strong>
+          <span class="{{ 'trend-' ~ it.trend if it.trend != 'stable' }}">· {{ {'worse': 'xu hướng xấu đi', 'better': 'xu hướng cải thiện', 'stable': 'ổn định'}[it.trend] }}</span></div>{% endif %}
+      </div>{% endif %}{% endfor %}
+    </div>
+    <p class="muted small" style="margin-top:.8rem">Đường nét đứt là ngoại suy tuyến tính từ các lần đo trước, chỉ để nhắc theo dõi – không phải tiên lượng bệnh. Với nguy cơ tim mạch: vạch vàng 30%, vạch đỏ 50%.</p>
+  </section>
+
+  <section class="card">
+    <div class="pagehead" style="margin-bottom:.5rem"><h2 style="margin:0">Các lần đo gần đây</h2><a href="{{ url_for('main.history', user_id=u.id) }}">Xem tất cả →</a></div>
+    {% include '_meas_table.html' %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script>window.TREND = {{ trend_json|safe }};</script><script src="{{ url_for('static', filename='chart.js') }}"></script><script src="{{ url_for('static', filename='notify.js') }}"></script>{% endblock %}
